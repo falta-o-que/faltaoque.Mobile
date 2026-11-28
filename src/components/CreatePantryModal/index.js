@@ -40,6 +40,7 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
     const colorPickerProgress = useRef(new Animated.Value(0)).current;
+    const submissionLockRef = useRef(false);
 
     useEffect(() => {
         if (visible) {
@@ -118,6 +119,10 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
     };
 
     const handleConfirm = async () => {
+        if (busy || submissionLockRef.current) {
+            return;
+        }
+
         const nextErrors = {
             name: name.trim() ? undefined : t('pantryForm.nameError'),
             color: color ? undefined : t('pantryForm.colorError'),
@@ -130,8 +135,10 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
             return;
         }
 
+        submissionLockRef.current = true;
+        setIsSubmitting(true);
+
         try {
-            setIsSubmitting(true);
             const payload = {
                 color,
                 name: name.trim(),
@@ -140,6 +147,7 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
             };
             await (isEditing ? onSave : onCreate)?.(payload);
         } finally {
+            submissionLockRef.current = false;
             setIsSubmitting(false);
         }
     };

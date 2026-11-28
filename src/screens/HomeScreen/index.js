@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import * as Notifications from 'expo-notifications';
 import {useFocusEffect} from '@react-navigation/native';
-import {ActivityIndicator, Alert} from 'react-native';
+import {ActivityIndicator, Alert, RefreshControl} from 'react-native';
 
 import Navbar from '../../components/Navbar';
 import CreatePantryModal, {PantryFormModal} from '../../components/CreatePantryModal';
@@ -61,10 +61,65 @@ export function HomeScreen({navigation, route}) {
     const [isSavingPantry, setIsSavingPantry] = useState(false);
     const [pantries, setPantries] = useState([]);
     const [pantriesLoading, setPantriesLoading] = useState(true);
+    const [pantriesRefreshing, setPantriesRefreshing] = useState(false);
     const [pantriesError, setPantriesError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
     const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
     const requestedNotificationPermission = useRef(false);
+    const pantriesFocused = useRef(false);
+    const pantriesLoadVersion = useRef(0);
+    const pantriesLoadInFlight = useRef(null);
+
+    const loadPantries = useCallback(({refresh = false} = {}) => {
+        if (!pantriesFocused.current) return Promise.resolve();
+        if (pantriesLoadInFlight.current) {
+            if (refresh) setPantriesRefreshing(true);
+            return pantriesLoadInFlight.current.promise;
+        }
+
+        const version = ++pantriesLoadVersion.current;
+        if (refresh) {
+            setPantriesRefreshing(true);
+        } else {
+            setPantriesLoading(true);
+        }
+        setPantriesError(null);
+
+        const request = {
+            version,
+            promise: pantryService.listPantries(account?.id),
+        };
+        pantriesLoadInFlight.current = request;
+
+        request.promise = request.promise
+            .then((storedPantries) => {
+                if (pantriesFocused.current && pantriesLoadVersion.current === version) {
+                    setPantries(storedPantries);
+                    setPantriesError(null);
+                }
+            })
+            .catch(() => {
+                if (pantriesFocused.current && pantriesLoadVersion.current === version) {
+                    if (!refresh) setPantries([]);
+                    setPantriesError(t('home.loadPantriesError'));
+                }
+            })
+            .finally(() => {
+                if (pantriesLoadInFlight.current !== request) return;
+                pantriesLoadInFlight.current = null;
+                if (!pantriesFocused.current || pantriesLoadVersion.current !== version) return;
+                setPantriesLoading(false);
+                setPantriesRefreshing(false);
+            });
+
+        return request.promise;
+    }, [account?.id, t]);
+
+    const invalidatePantriesLoad = useCallback(() => {
+        pantriesLoadVersion.current += 1;
+        pantriesLoadInFlight.current = null;
+        setPantriesLoading(false);
+        setPantriesRefreshing(false);
+    }, []);
 
     useEffect(() => {
         const section = route?.params?.section;
@@ -81,26 +136,9 @@ export function HomeScreen({navigation, route}) {
         let isMounted = true;
         const shouldRequestNotificationPermission = !requestedNotificationPermission.current;
         requestedNotificationPermission.current = true;
-        setPantriesLoading(true);
-        setPantriesError(null);
-
-        pantryService
-            .listPantries(account?.id)
-            .then((storedPantries) => {
-                if (isMounted) {
-                    setPantries(storedPantries);
-                    setPantriesError(null);
-                }
-            })
-            .catch(() => {
-                if (isMounted) {
-                    setPantries([]);
-                    setPantriesError(t('home.loadPantriesError'));
-                }
-            })
-            .finally(() => {
-                if (isMounted) setPantriesLoading(false);
-            });
+        pantriesFocused.current = true;
+        setPantriesRefreshing(false);
+        loadPantries();
 
         syncDeviceNotifications(account?.id, shouldRequestNotificationPermission ? {requestPermission: true} : undefined)
             .then(({unreadCount}) => {
@@ -115,8 +153,11 @@ export function HomeScreen({navigation, route}) {
 
         return () => {
             isMounted = false;
+            pantriesFocused.current = false;
+            pantriesLoadVersion.current += 1;
+            pantriesLoadInFlight.current = null;
         };
-    }, [account?.id, reloadKey, t]));
+    }, [account?.id, loadPantries]));
 
     useEffect(() => {
         const subscription = Notifications.addNotificationReceivedListener(() => {
@@ -181,14 +222,18 @@ export function HomeScreen({navigation, route}) {
         setIsCreatePantryModalOpen(true);
     };
 
+    const handleRefreshPantries = useCallback(() => {
+        loadPantries({refresh: true});
+    }, [loadPantries]);
+
     const handleCreatePantry = async ({color, name, location, locationName}) => {
         try {
             const pantry = await pantryService.createPantry({
                 accountId: account?.id, color, location, locationName, name,
             });
 
+            invalidatePantriesLoad();
             setPantries((currentPantries) => [...currentPantries, pantry]);
-            setPantriesError(null);
             setIsCreatePantryModalOpen(false);
         } catch (error) {
             showUserErrorAlert(error, {
@@ -207,6 +252,7 @@ export function HomeScreen({navigation, route}) {
             const updated = await pantryService.updatePantry({
                 accountId: account?.id, pantryId: pantryForEdit?.id, ...changes,
             });
+            invalidatePantriesLoad();
             setPantries((current) => current.map((pantry) => pantry.id === updated.id ? updated : pantry));
             await syncDeviceNotifications(account?.id).catch(() => {
             });
@@ -230,6 +276,7 @@ export function HomeScreen({navigation, route}) {
                 setIsSavingPantry(true);
                 try {
                     await pantryService.deletePantry({accountId: account?.id, pantryId: pantry.id});
+                    invalidatePantriesLoad();
                     setPantries((current) => current.filter((item) => item.id !== pantry.id));
                     await syncDeviceNotifications(account?.id).catch(() => {
                     });
@@ -268,14 +315,17 @@ export function HomeScreen({navigation, route}) {
                 </QuickActions>
             </Section>
             {selectedAction === 'pantry' ? (<PantrySection>
-                <PantryList>
+                <PantryList refreshControl={<RefreshControl
+                    refreshing={pantriesRefreshing}
+                    onRefresh={handleRefreshPantries}
+                />}>
                     <PantryTitle>{t('home.pantries')}</PantryTitle>
                     {pantriesLoading ? <ActivityIndicator accessibilityLabel={t('common.loading')}/> : null}
                     {!pantriesLoading && pantriesError ? (<>
                         <LoadError accessibilityLiveRegion="polite"
                                    accessibilityRole="alert">{pantriesError}</LoadError>
                         <RetryButton accessibilityRole="button"
-                                     onPress={() => setReloadKey((value) => value + 1)}>
+                                     onPress={() => loadPantries()}>
                             <RetryText>{t('common.retry')}</RetryText>
                         </RetryButton>
                     </>) : null}

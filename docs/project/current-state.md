@@ -1,5 +1,21 @@
 # Estado atual
 
+## Atualização manual das despensas — 28 de novembro de 2026
+
+- A Home e a tela de Despensas permitem puxar a lista para baixo para consultá-la novamente na API, inclusive nos estados vazio e de erro. Os cards existentes permanecem durante a atualização e em falha. Testes locais cobrem respostas atrasadas e alterações concorrentes; validação visual e do gesto no Android ainda pendente, iOS não testado fisicamente.
+
+## Proteção do fluxo de despensas — 28 de novembro de 2026
+
+- O formulário bloqueia submissões simultâneas com uma trava síncrona; as requisições da API têm limite de 15 segundos, inclusive para leitura da resposta. Se uma gravação expirar, o app orienta conferir o resultado antes de repetir. Testes locais cobrem duplo toque, nova tentativa e requisições sem resposta; validação no aparelho pendente.
+- A revisão identificou outra pendência: se o token expirar durante o uso, as operações de despensa podem falhar sem encerrar a sessão ou solicitar novo login. Tratar separadamente sem presumir que toda resposta 403 significa token inválido.
+
+## Integração de despensas — 28 de novembro de 2026
+
+- Despensas são listadas, criadas, editadas e excluídas pela API autenticada. As cores vêm do catálogo da API; nome de endereço e contagens de listas/produtos permanecem locais. Um cache técnico usa o ID remoto para os fluxos que ainda não foram integrados. O usuário autorizou descartar as despensas locais anteriores e seus dados associados; a atualização para o esquema 13 descarta o banco válido da versão 12 na primeira abertura, sem migrar esses dados e sem apagar a sessão.
+- A resposta remota ausente ou inválida e as falhas de rede não apagam os dados locais. Alterações remotas com resultado incerto orientam atualizar e conferir antes de repetir. A exclusão primeiro chama a API e depois remove os vínculos locais; a cascata no backend é esperada pelo usuário, mas ainda precisa ser confirmada e validada. Uma mesma despensa hospedada que já tenha dados locais pertencentes a outra conta neste aparelho é bloqueada para evitar exposição dos dados; compartilhamento ainda não está integrado.
+- A inicialização do banco foi serializada e relê o valor antes de recriar o banco, tratando a corrida B35 na implementação local. Os testes de versão, descarte, preservação em falhas, concorrência, cache e serviços de despensa passaram. Dados inválidos, versões desconhecidas ou futuras e gravações pendentes não são descartados automaticamente. A validação em aparelho continua pendente.
+- Falta validar criação, edição, listagem e exclusão com uma conta real no Android, incluindo CEP, cores, falhas de rede e a exclusão dos dados vinculados no servidor. O usuário cuida da verificação de build; iOS não foi testado fisicamente. Os problemas de restauração de sessão e HTTPS descritos abaixo permanecem relevantes.
+
 ## Aviso de sessão encerrada — 28 de novembro de 2026
 
 - Pendências registradas após análise do código da API fornecido pelo usuário: o JWT é emitido com validade de duas horas, mas `GET /users/{id}`, usado pelo mobile para restaurar a sessão, é restrito a ADMIN no código recebido. Para uma conta USER, isso pode causar resposta 403 e a remoção da sessão pelo mobile mesmo com token válido. Confirmar a versão implantada e o perfil da conta; disponibilizar no backend uma consulta ao próprio usuário autenticado e ajustar o mobile para utilizá-la. Diferenciar falta de permissão (403) de token inválido antes de apagar a sessão. Nenhuma dessas correções foi aplicada nesta análise.

@@ -3,7 +3,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {transformSync} = require('@babel/core');
 
-function createHarness() {
+function createHarness({mocks = {}} = {}) {
     const data = new Map();
     let failWrites = false;
     const storage = {
@@ -15,6 +15,9 @@ function createHarness() {
         },
     };
     const cache = new Map();
+    const mockModules = new Map(Object.entries(mocks).map(([file, module]) => [
+        path.resolve(__dirname, '..', file.endsWith('.js') ? file : `${file}.js`), module,
+    ]));
 
     function load(file) {
         const absolute = path.resolve(__dirname, '..', file);
@@ -27,7 +30,11 @@ function createHarness() {
         new Function('require', 'module', 'exports', code)((name) => {
             if (name === '@react-native-async-storage/async-storage') return storage;
             if (name === 'expo-crypto') return {randomUUID};
-            if (name.startsWith('.')) return load(path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(absolute), `${name}.js`)));
+            if (name.startsWith('.')) {
+                const dependency = path.resolve(path.dirname(absolute), `${name}.js`);
+                if (mockModules.has(dependency)) return mockModules.get(dependency);
+                return load(path.relative(path.resolve(__dirname, '..'), dependency));
+            }
             return require(name);
         }, moduleObject, moduleObject.exports);
         return moduleObject.exports;

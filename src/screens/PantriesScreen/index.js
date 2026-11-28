@@ -1,5 +1,5 @@
-import {useCallback, useState} from 'react';
-import {ActivityIndicator, Alert} from 'react-native';
+import {useCallback, useRef, useState} from 'react';
+import {ActivityIndicator, Alert, RefreshControl} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 
 import Navbar from '../../components/Navbar';
@@ -43,51 +43,90 @@ export default function PantriesScreen({navigation}) {
     const {t} = useAppPreferences();
     const [pantries, setPantries] = useState([]);
     const [pantriesLoading, setPantriesLoading] = useState(true);
+    const [pantriesRefreshing, setPantriesRefreshing] = useState(false);
     const [pantriesError, setPantriesError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedPantry, setSelectedPantry] = useState(null);
     const [pantryForEdit, setPantryForEdit] = useState(null);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isSavingPantry, setIsSavingPantry] = useState(false);
+    const pantriesFocused = useRef(false);
+    const pantriesLoadVersion = useRef(0);
+    const pantriesLoadInFlight = useRef(null);
 
-    useFocusEffect(useCallback(() => {
-        let isMounted = true;
-        setPantriesLoading(true);
+    const loadPantries = useCallback(({refresh = false} = {}) => {
+        if (!pantriesFocused.current) return Promise.resolve();
+        if (pantriesLoadInFlight.current) {
+            if (refresh) setPantriesRefreshing(true);
+            return pantriesLoadInFlight.current.promise;
+        }
+
+        const version = ++pantriesLoadVersion.current;
+        if (refresh) {
+            setPantriesRefreshing(true);
+        } else {
+            setPantriesLoading(true);
+        }
         setPantriesError(null);
 
-        pantryService
-            .listPantries(account?.id)
+        const request = {
+            version,
+            promise: pantryService.listPantries(account?.id),
+        };
+        pantriesLoadInFlight.current = request;
+
+        request.promise = request.promise
             .then((storedPantries) => {
-                if (isMounted) {
+                if (pantriesFocused.current && pantriesLoadVersion.current === version) {
                     setPantries(storedPantries);
                     setPantriesError(null);
                 }
             })
             .catch(() => {
-                if (isMounted) {
-                    setPantries([]);
+                if (pantriesFocused.current && pantriesLoadVersion.current === version) {
+                    if (!refresh) setPantries([]);
                     setPantriesError(t('pantries.loadError'));
                 }
             })
             .finally(() => {
-                if (isMounted) setPantriesLoading(false);
+                if (pantriesLoadInFlight.current !== request) return;
+                pantriesLoadInFlight.current = null;
+                if (!pantriesFocused.current || pantriesLoadVersion.current !== version) return;
+                setPantriesLoading(false);
+                setPantriesRefreshing(false);
             });
 
+        return request.promise;
+    }, [account?.id, t]);
+
+    const invalidatePantriesLoad = useCallback(() => {
+        pantriesLoadVersion.current += 1;
+        pantriesLoadInFlight.current = null;
+        setPantriesLoading(false);
+        setPantriesRefreshing(false);
+    }, []);
+
+    useFocusEffect(useCallback(() => {
+        pantriesFocused.current = true;
+        setPantriesRefreshing(false);
+        loadPantries();
+
         return () => {
-            isMounted = false;
+            pantriesFocused.current = false;
+            pantriesLoadVersion.current += 1;
+            pantriesLoadInFlight.current = null;
         };
-    }, [account?.id, reloadKey, t]));
+    }, [account?.id, loadPantries]));
 
     const filteredPantries = searchQuery.trim() ? pantries.filter((pantry) => normalizeSearchText(pantry.name).includes(normalizeSearchText(searchQuery))) : pantries;
 
     const handleCreatePantry = async (data) => {
         try {
             const pantry = await pantryService.createPantry({...data, accountId: account?.id});
+            invalidatePantriesLoad();
             setPantries((current) => [...current, pantry]);
             setSearchQuery('');
             setIsCreateOpen(false);
-            if (pantriesError) setReloadKey((value) => value + 1);
         } catch (error) {
             showUserErrorAlert(error, {
                 title: t('home.createPantryError'),
@@ -105,6 +144,7 @@ export default function PantriesScreen({navigation}) {
             const updated = await pantryService.updatePantry({
                 accountId: account?.id, pantryId: pantryForEdit?.id, ...changes,
             });
+            invalidatePantriesLoad();
             setPantries((current) => current.map((pantry) => pantry.id === updated.id ? updated : pantry));
             setPantryForEdit(null);
         } catch (error) {
@@ -126,6 +166,7 @@ export default function PantriesScreen({navigation}) {
                 setIsSavingPantry(true);
                 try {
                     await pantryService.deletePantry({accountId: account?.id, pantryId: pantry.id});
+                    invalidatePantriesLoad();
                     setPantries((current) => current.filter((item) => item.id !== pantry.id));
                     setSelectedPantry((current) => current?.id === pantry.id ? null : current);
                     setPantryForEdit(null);
@@ -155,6 +196,10 @@ export default function PantriesScreen({navigation}) {
         if (pantryId) navigation.navigate(AUTHENTICATED_ROUTES.GROCERY_LIST, {pantryId});
     };
 
+    const handleRefreshPantries = useCallback(() => {
+        loadPantries({refresh: true});
+    }, [loadPantries]);
+
     const handleNavbarItemChange = (key, item) => {
         if (key === 'profile') navigation.navigate(AUTHENTICATED_ROUTES.HOME); else if (key === 'shopping-list') navigation.navigate(AUTHENTICATED_ROUTES.GROCERY_PANTRY_PICKER); else if (key === 'dashboard') navigation.navigate(AUTHENTICATED_ROUTES.DASHBOARD_PANTRY_PICKER); else if (key !== 'pantry') Alert.alert(t('pantries.comingSoon'), t('pantries.comingSoonMessage', {feature: item.label}), [{text: t('common.ok')}]);
     };
@@ -177,18 +222,22 @@ export default function PantriesScreen({navigation}) {
                 </SearchArea>
             </Header>
             <PantrySection>
-                {pantriesLoading ? <ActivityIndicator accessibilityLabel={t('common.loading')}/> : null}
-                {!pantriesLoading && pantriesError ? (<>
-                    <LoadError accessibilityLiveRegion="polite"
-                               accessibilityRole="alert">{pantriesError}</LoadError>
-                    <RetryButton accessibilityRole="button" onPress={() => setReloadKey((value) => value + 1)}>
-                        <RetryText>{t('pantries.retry')}</RetryText>
-                    </RetryButton>
-                </>) : null}
-                {!pantriesLoading && filteredPantries.length === 0 && !pantriesError ? (<EmptyText>
-                    {pantries.length === 0 ? t('shopping.noPantries') : t('pantries.noneFound')}
-                </EmptyText>) : null}
-                {!pantriesLoading && filteredPantries.length > 0 ? (<PantryList>
+                <PantryList refreshControl={<RefreshControl
+                    refreshing={pantriesRefreshing}
+                    onRefresh={handleRefreshPantries}
+                />}>
+                    {pantriesLoading ? <ActivityIndicator accessibilityLabel={t('common.loading')}/> : null}
+                    {!pantriesLoading && pantriesError ? (<>
+                        <LoadError accessibilityLiveRegion="polite"
+                                   accessibilityRole="alert">{pantriesError}</LoadError>
+                        <RetryButton accessibilityRole="button" onPress={() => loadPantries()}>
+                            <RetryText>{t('pantries.retry')}</RetryText>
+                        </RetryButton>
+                    </>) : null}
+                    {!pantriesLoading && filteredPantries.length === 0 && !pantriesError ? (<EmptyText>
+                        {pantries.length === 0 ? t('shopping.noPantries') : t('pantries.noneFound')}
+                    </EmptyText>) : null}
+                    {!pantriesLoading && filteredPantries.length > 0 ? (<>
                     {filteredPantries.map((pantry) => (<PantryCard
                         key={pantry.id}
                         color={pantry.color}
@@ -198,7 +247,8 @@ export default function PantriesScreen({navigation}) {
                         onPress={() => setSelectedPantry(pantry)}
                         onSettingsPress={() => setPantryForEdit(pantry)}
                     />))}
-                </PantryList>) : null}
+                    </>) : null}
+                </PantryList>
                 <CreateAction>
                     <QuickActionButton Icon={AddCircleIcon} accessibilityLabel={t('home.createPantry')}
                                        onPress={() => setIsCreateOpen(true)} text={t('home.create')}/>

@@ -62,6 +62,7 @@ export const PantrySection = styled.View`
 `;
 
 export const PantryList = styled.ScrollView.attrs({
+    alwaysBounceVertical: true,
     contentContainerStyle: {
         gap: 20, paddingTop: 8, paddingRight: 8, paddingBottom: 100, paddingLeft: 8,
     }, keyboardShouldPersistTaps: 'handled', removeClippedSubviews: false, showsVerticalScrollIndicator: false,

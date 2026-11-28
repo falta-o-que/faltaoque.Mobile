@@ -356,3 +356,6 @@ normalizado por g/ml dentro da mesma unidade de medida para estimar o tamanho so
 - O app solicita a permissão uma vez quando a Home autenticada abre pela primeira vez na sessão. Abrir a tela pelo sino
   não solicita permissão novamente; essa tela apenas sincroniza o estado local e os avisos do aparelho. A sincronização
   inicial respeita o resultado do sistema e segue a API de permissões do `expo-notifications` no SDK 57.
+## Atualização de 28 de novembro — despensas pela API
+
+O mobile consulta as despensas da conta autenticada por `GET /users/pantries` e cria, altera e exclui por `/pantries`. A cor é traduzida pelo catálogo `/colors`. O ID remoto identifica o cache técnico usado pelas funcionalidades ainda locais; o nome do endereço é cacheado no aparelho e não é fornecido pela API. Uma falha remota não deve apagar o banco local. O usuário autorizou o descarte das despensas locais antigas e de listas, compras e produtos associados, mantendo o cache técnico enquanto necessário. O usuário informou que a exclusão deve apagar os vínculos no servidor, mas essa cascata permanece sem confirmação no contrato e deve ser validada.

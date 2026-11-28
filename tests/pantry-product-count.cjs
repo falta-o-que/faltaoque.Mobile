@@ -2,7 +2,16 @@ const assert = require('node:assert/strict');
 const { createHarness, seed } = require('./local-test-harness.cjs');
 
 async function main() {
-  const h = createHarness();
+  const h = createHarness({
+    // The count is intentionally derived from the local product repository;
+    // keep the remote pantry boundary deterministic in this local-rule test.
+    mocks: {
+      'src/services/pantryApi.js': {
+        listColors: async () => [{id: 1, hexCode: '#00F0FF'}],
+        listPantries: async () => [{id: 'p', title: 'Casa', cep: null, color: 1}],
+      },
+    },
+  });
   await seed(h);
   const { addProduct, updateProductQuantity, listProducts, setProductBrandGrouping } = h.load('src/services/productService.js');
   const { getProductPresentationKey } = h.load('src/domain/pantryProductGrouping.js');

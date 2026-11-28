@@ -1,5 +1,13 @@
 # Decisões do projeto
 
+## 2026-11-28 — Descarte do banco local anterior de despensas
+
+O usuário autorizou descartar as despensas locais existentes e seus dados associados, incluindo listas, compras e produtos. Durante a integração gradual, aprovou manter um cache técnico das despensas da API para vincular e isolar as funcionalidades ainda locais. Esse cache não é a fonte de verdade das despensas; sua remoção completa fica para a integração das funcionalidades dependentes.
+
+## 2026-11-28 — Integração das despensas com a API
+
+O usuário autorizou descartar os dados locais existentes na transição para despensas hospedadas. As despensas exibidas passam a vir da API; listas, compras e produtos continuam locais por enquanto. O usuário informou que, em teoria, excluir uma despensa apaga os dados vinculados no backend; a cascata ainda precisa ser confirmada pela equipe e validada na API. O nome do endereço continua apenas no aparelho.
+
 ## 2026-11-27 — Cor do avatar conforme a API
 
 Por solicitação do usuário, o ID de avatar retornado pela API determina a cor exibida no login e na restauração da sessão, por consulta ao catálogo de cores. A paleta do app usa os mesmos códigos do backend, inclusive `#00DD00`; a conversão anterior para `#168A62` foi revertida. Para despensas locais existentes, o verde anteriormente salvo como `#168A62` é exibido como `#00DD00`, preservando o registro. A marca e os demais elementos verdes do tema não foram alterados.

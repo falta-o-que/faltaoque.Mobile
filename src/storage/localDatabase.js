@@ -4,7 +4,8 @@ import * as Crypto from 'expo-crypto';
 const DATABASE_KEY = '@faltaoque/database';
 const VERSION_KEY = '@faltaoque/database-schema-version';
 const PENDING_WRITE_KEY = '@faltaoque/database-pending-write';
-const CURRENT_SCHEMA_VERSION = 12;
+const CURRENT_SCHEMA_VERSION = 13;
+const RESETTABLE_SCHEMA_VERSIONS = new Set([1, 8, 9, 10, 11, 12]);
 
 export const CATEGORY_NAMES = ['bebidas', 'organicos', 'limpezaHigiene', 'integraisCereais', 'frescos', 'carnes', 'outros'];
 const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
@@ -80,6 +81,7 @@ function normalizeDatabase(value) {
 }
 
 let uncertainWrite = null;
+let pendingInitialization = null;
 const localMetadataByDatabase = new WeakMap();
 
 function normalizeLocalMetadata(value) {
@@ -135,14 +137,35 @@ async function persistDatabase(database, localMetadata = getDatabaseLocalMetadat
     return normalized;
 }
 
-async function initializeDatabase() {
-    if (uncertainWrite || await AsyncStorage.getItem(PENDING_WRITE_KEY)) throw new Error('DATABASE_WRITE_UNCERTAIN');
-    return persistDatabase(emptyTables());
+async function initializeDatabase(expectedSerializedDatabase) {
+    if (!pendingInitialization) {
+        const initialization = (async () => {
+            if (uncertainWrite || await AsyncStorage.getItem(PENDING_WRITE_KEY)) throw new Error('DATABASE_WRITE_UNCERTAIN');
+            // AsyncStorage has no compare-and-swap. Recheck the value immediately before
+            // initializing so an already-committed database is never replaced by a stale read.
+            if (await AsyncStorage.getItem(DATABASE_KEY) !== expectedSerializedDatabase) return null;
+            return persistDatabase(emptyTables());
+        })();
+        const trackedInitialization = initialization.finally(() => {
+            if (pendingInitialization === trackedInitialization) pendingInitialization = null;
+        });
+        pendingInitialization = trackedInitialization;
+    }
+    const initialized = await pendingInitialization;
+    return initialized ?? readDatabase();
+}
+
+function validateEnvelope(parsed, hasEnvelope) {
+    if (!hasEnvelope) return;
+    const envelopeKeys = Object.keys(parsed).sort().join('|');
+    if ((!['tables|version', 'operationId|tables|version', 'localMetadata|operationId|tables|version'].includes(envelopeKeys)) || typeof parsed.version !== 'number' || (Object.hasOwn(parsed, 'operationId') && (typeof parsed.operationId !== 'string' || !parsed.operationId))) {
+        throw new Error('O banco local não corresponde ao formato esperado. Os dados foram preservados.');
+    }
 }
 
 export async function readDatabase() {
     const serializedDatabase = await AsyncStorage.getItem(DATABASE_KEY);
-    if (serializedDatabase === null) return initializeDatabase();
+    if (serializedDatabase === null) return initializeDatabase(null);
 
     let parsed;
     try {
@@ -161,17 +184,25 @@ export async function readDatabase() {
     if (storedVersion > CURRENT_SCHEMA_VERSION) {
         throw new Error('O banco local foi criado por uma versão mais recente do aplicativo. Os dados foram preservados.');
     }
-    if (storedVersion < CURRENT_SCHEMA_VERSION) return initializeDatabase();
-    const envelopeKeys = hasEnvelope ? Object.keys(parsed).sort().join('|') : '';
-    if (hasEnvelope && ((!['tables|version', 'operationId|tables|version', 'localMetadata|operationId|tables|version'].includes(envelopeKeys)) || typeof parsed.version !== 'number' || (Object.hasOwn(parsed, 'operationId') && (typeof parsed.operationId !== 'string' || !parsed.operationId)))) {
-        throw new Error('O banco local não corresponde ao formato esperado. Os dados foram preservados.');
+    if (storedVersion < CURRENT_SCHEMA_VERSION) {
+        if (!RESETTABLE_SCHEMA_VERSIONS.has(storedVersion)) {
+            throw new Error('A versão do banco local é desconhecida. Os dados foram preservados.');
+        }
+        if (storedVersion === 12) {
+            validateEnvelope(parsed, hasEnvelope);
+            normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
+            normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null);
+        }
+        return initializeDatabase(serializedDatabase);
     }
+    validateEnvelope(parsed, hasEnvelope);
     const database = normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
     localMetadataByDatabase.set(database, normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null));
     return database;
 }
 
 export async function writeDatabase(database) {
+    if (pendingInitialization) await pendingInitialization;
     await persistDatabase(database);
 }
 
