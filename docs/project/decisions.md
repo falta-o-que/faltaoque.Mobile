@@ -1,5 +1,9 @@
 # Decisões do projeto
 
+## 2026-11-28 — Trabalho direto no chat
+
+Por preferência do usuário, o agente trabalha diretamente no chat por padrão. Subagentes ficam reservados a situações de necessidade concreta e, quando usados, herdam o modelo e o raciocínio ativos no chat, sujeitos às instruções e à disponibilidade do ambiente.
+
 ## 2026-11-28 — Descarte do banco local anterior de despensas
 
 O usuário autorizou descartar as despensas locais existentes e seus dados associados, incluindo listas, compras e produtos. Durante a integração gradual, aprovou manter um cache técnico das despensas da API para vincular e isolar as funcionalidades ainda locais. Esse cache não é a fonte de verdade das despensas; sua remoção completa fica para a integração das funcionalidades dependentes.
