@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {Alert} from 'react-native';
 
 import AuthScreenLayout from '../../components/AuthScreenLayout';
@@ -20,8 +20,19 @@ export function LoginScreen({navigation}) {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isSubmitActive, setIsSubmitActive] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const {login} = useAuth();
-    const {t} = useAppPreferences();
+    const {login, sessionExpired, dismissSessionExpired} = useAuth();
+    const {t, language} = useAppPreferences();
+    useEffect(() => {
+        if (!sessionExpired) return;
+        const messages = {
+            'pt-BR': ['Sessão encerrada', 'Sua sessão expirou ou não é mais válida. Entre novamente.'],
+            en: ['Session ended', 'Your session expired or is no longer valid. Please sign in again.'],
+            es: ['Sesión finalizada', 'Tu sesión caducó o ya no es válida. Inicia sesión de nuevo.'],
+        };
+        const [title, message] = messages[language] ?? messages['pt-BR'];
+        dismissSessionExpired();
+        Alert.alert(title, message);
+    }, [sessionExpired, language, dismissSessionExpired]);
     const errorText = (error) => error ? t(error) : undefined;
 
     const handleEmailChange = (value) => {

@@ -96,11 +96,12 @@ export async function register({name, email, avatarColor, password}) {
     }
 }
 
-export async function restoreSession() {
+export async function restoreSession(onSessionInvalid) {
     const session = await getSession();
     if (!session) return null;
     if (Date.parse(session.expiration) <= Date.now()) {
         await clearSession();
+        onSessionInvalid?.();
         return null;
     }
     let user;
@@ -109,6 +110,7 @@ export async function restoreSession() {
     } catch (error) {
         if (error.status === 401 || error.status === 403) {
             await clearSession();
+            onSessionInvalid?.();
             return null;
         }
         throw error;

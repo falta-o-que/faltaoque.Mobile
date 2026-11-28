@@ -10,13 +10,16 @@ export function AuthProvider({children}) {
     const [account, setAccount] = useState(null);
     const [isRestoringSession, setIsRestoringSession] = useState(true);
     const [sessionRestoreError, setSessionRestoreError] = useState(false);
+    const [sessionExpired, setSessionExpired] = useState(false);
     const [restoreAttempt, setRestoreAttempt] = useState(0);
 
     useEffect(() => {
         let isMounted = true;
 
         authService
-            .restoreSession()
+            .restoreSession(() => {
+                if (isMounted) setSessionExpired(true);
+            })
             .then((restoredAccount) => {
                 if (isMounted) {
                     setNotificationSession(restoredAccount?.id);
@@ -45,7 +48,8 @@ export function AuthProvider({children}) {
     }, []);
 
     const value = useMemo(() => ({
-        account, isRestoringSession, retrySessionRestore, sessionRestoreError, login: async (credentials) => {
+        account, isRestoringSession, retrySessionRestore, sessionRestoreError, sessionExpired,
+        dismissSessionExpired: () => setSessionExpired(false), login: async (credentials) => {
             const authenticatedAccount = await authService.login(credentials);
             setNotificationSession(authenticatedAccount.id);
             setAccount(authenticatedAccount);
@@ -63,7 +67,7 @@ export function AuthProvider({children}) {
             setNotificationSession(null);
             setAccount(null);
         },
-    }), [account, isRestoringSession, retrySessionRestore, sessionRestoreError],);
+    }), [account, isRestoringSession, retrySessionRestore, sessionRestoreError, sessionExpired],);
 
     return (<AuthContext.Provider value={value}>
         {sessionRestoreError && !isRestoringSession ?

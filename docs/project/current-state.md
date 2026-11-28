@@ -1,5 +1,13 @@
 # Estado atual
 
+## Aviso de sessão encerrada — 28 de novembro de 2026
+
+- Pendências registradas após análise do código da API fornecido pelo usuário: o JWT é emitido com validade de duas horas, mas `GET /users/{id}`, usado pelo mobile para restaurar a sessão, é restrito a ADMIN no código recebido. Para uma conta USER, isso pode causar resposta 403 e a remoção da sessão pelo mobile mesmo com token válido. Confirmar a versão implantada e o perfil da conta; disponibilizar no backend uma consulta ao próprio usuário autenticado e ajustar o mobile para utilizá-la. Diferenciar falta de permissão (403) de token inválido antes de apagar a sessão. Nenhuma dessas correções foi aplicada nesta análise.
+- A API hospedada usa HTTP no momento; a configuração nativa do perfil de produção não permite tráfego HTTP. A equipe pretende disponibilizar HTTPS; após a mudança, atualizar a URL e planejar a remoção da configuração de HTTP e do `expo-build-properties` na próxima build nativa, caso não haja outro uso. Não considerar a build de produção pronta para a API HTTP atual.
+
+- Ao restaurar uma sessão expirada ou rejeitada pela API, o app agora informa que a sessão terminou e pede novo login. Falhas de conexão continuam preservando a sessão e oferecendo nova tentativa. Os testes locais de autenticação, restauração e armazenamento seguro passaram; falta validar o aviso no aparelho.
+- O usuário relatou que a build de desenvolvimento volta ao login imediatamente ao fechar e reabrir, com aparência de dados ausentes. A causa ainda não foi identificada; investigar a resposta autenticada da API, a validade recebida e a persistência no aparelho sem registrar tokens ou senhas. O descarte de bancos anteriores ao esquema 12 ocorreu por decisão previamente autorizada e não explica, por si só, descartes repetidos.
+
 ## Passagem para outra máquina — 27 de novembro de 2026
 
 - Base desta passagem: branch `feature/LoginPage`, commit `bc22b37` (`feat: add session restoration error handling and update avatar color logic based on API response`). A árvore estava limpa e a branch acompanhava `origin/feature/LoginPage` antes da edição desta passagem; as atualizações desta documentação precisam ser incluídas na sincronização que o usuário fará.
