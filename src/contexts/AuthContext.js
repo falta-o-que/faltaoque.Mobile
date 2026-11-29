@@ -1,8 +1,10 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState} from 'react';
+import {AppState} from 'react-native';
 
 import * as authService from '../services/authService';
 import {setNotificationSession} from '../services/notificationService';
 import SessionRestoreError from './SessionRestoreError';
+import {checkSessionExpiration, subscribeSessionInvalidation} from '../repositories/sessionRepository';
 
 const AuthContext = createContext(null);
 
@@ -12,6 +14,27 @@ export function AuthProvider({children}) {
     const [sessionRestoreError, setSessionRestoreError] = useState(false);
     const [sessionExpired, setSessionExpired] = useState(false);
     const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+    useEffect(() => subscribeSessionInvalidation(() => {
+        setNotificationSession(null);
+        setSessionExpired(true);
+        setAccount(null);
+    }), []);
+
+    useEffect(() => {
+        if (!account) return;
+        // Storage errors preserve the session; a later check can retry.
+        const check = () => checkSessionExpiration().catch(() => {});
+        check();
+        const timer = setInterval(check, 30000);
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') check();
+        });
+        return () => {
+            clearInterval(timer);
+            subscription.remove();
+        };
+    }, [account]);
 
     useEffect(() => {
         let isMounted = true;

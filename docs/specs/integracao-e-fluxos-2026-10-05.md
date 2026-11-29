@@ -359,3 +359,9 @@ normalizado por g/ml dentro da mesma unidade de medida para estimar o tamanho so
 ## Atualização de 28 de novembro — despensas pela API
 
 O mobile consulta as despensas da conta autenticada por `GET /users/pantries` e cria, altera e exclui por `/pantries`. A cor é traduzida pelo catálogo `/colors`. O ID remoto identifica o cache técnico usado pelas funcionalidades ainda locais; o nome do endereço é cacheado no aparelho e não é fornecido pela API. Uma falha remota não deve apagar o banco local. O usuário autorizou o descarte das despensas locais antigas e de listas, compras e produtos associados, mantendo o cache técnico enquanto necessário. O usuário informou que a exclusão deve apagar os vínculos no servidor, mas essa cascata permanece sem confirmação no contrato e deve ser validada.
+
+## Atualização de 28 de novembro — sessão durante o uso e HTTPS
+
+A validade da sessão é verificada periodicamente na área autenticada, ao retornar ao primeiro plano e antes de consultar a API de despensas. Expiração ou resposta 401 encerra a sessão e pede novo login com o aviso existente. Resposta 403 não comprova token inválido e preserva a sessão, inclusive na restauração. Falhas de rede não apagam a sessão. Uma resposta atrasada de um token anterior não pode encerrar um novo login.
+
+O usuário confirmou HTTPS com a URL atualizada no ambiente e a cascata de exclusão de despensas no backend. Removida a configuração exclusiva de HTTP e sua dependência expo-build-properties; a mudança nativa depende de nova build. Essas confirmações substituem as pendências anteriores correspondentes.

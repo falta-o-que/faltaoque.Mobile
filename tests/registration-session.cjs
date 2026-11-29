@@ -101,6 +101,9 @@ const auth = mod.exports;
         name: 'Pessoa', email: 'a@example.test', password: 'password', avatarColor: '#abcdef'
     }), /AVATAR_COLOR_UNAVAILABLE/);
     catalog = [{id: 17, hexCode: '#abcdef'}];
+    status = 403;
+    await assert.rejects(auth.restoreSession(), error => error.status === 403);
+    assert.equal(session.token, 'token', '403 preserves valid session');
     status = 401;
     let invalidSessionNotices = 0;
     assert.equal(await auth.restoreSession(() => invalidSessionNotices++), null);

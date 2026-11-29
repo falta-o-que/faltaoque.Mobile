@@ -31,6 +31,7 @@ function createHarness() {
     const pendingEffects = [];
     const restoreRequests = [];
     const notificationSessions = [];
+    let invalidate, onAppState, expirationChecks = 0, removed = false;
     let cursor = 0;
 
     const sameDeps = (left, right) => left?.length === right?.length && left.every((value, index) => value === right[index]);
@@ -64,6 +65,14 @@ function createHarness() {
     };
     const node = (type, props) => ({type, props: props || {}});
     const module = compile('src/contexts/AuthContext.js', {
+        'react-native': {AppState: {addEventListener: (_event, listener) => {
+            onAppState = listener;
+            return {remove() { removed = true; }};
+        }}},
+        '../repositories/sessionRepository': {
+            subscribeSessionInvalidation: listener => { invalidate = listener; return () => {}; },
+            checkSessionExpiration: async () => { expirationChecks++; },
+        },
         react, 'react/jsx-runtime': {jsx: node, jsxs: node}, '../services/authService': {
             restoreSession() {
                 const request = defer();
@@ -78,6 +87,10 @@ function createHarness() {
     });
 
     return {
+        invalidate: () => invalidate(),
+        resume: () => onAppState('active'),
+        get expirationChecks() { return expirationChecks; },
+        get removed() { return removed; },
         notificationSessions, restoreRequests, render() {
             cursor = 0;
             return module.AuthProvider({children: 'APP'});
@@ -145,9 +158,45 @@ function translationsCoverSupportedLanguages() {
     assert.deepEqual(getSessionRestoreMessages('unknown'), getSessionRestoreMessages('pt-BR'));
 }
 
+async function expirationDuringUse() {
+    const originalSetInterval = global.setInterval, originalClearInterval = global.clearInterval;
+    let checkTimer, cleared = false;
+    global.setInterval = (callback, delay) => {
+        assert.equal(delay, 30000);
+        checkTimer = callback;
+        return 1;
+    };
+    global.clearInterval = () => { cleared = true; };
+    try {
+        const harness = createHarness();
+        harness.render();
+        harness.flushEffects();
+        harness.restoreRequests[0].resolve({id: 'account-1'});
+        await tick();
+        harness.render();
+        harness.flushEffects();
+        assert.equal(harness.expirationChecks, 1);
+        checkTimer();
+        harness.resume();
+        assert.equal(harness.expirationChecks, 3);
+        harness.invalidate();
+        const tree = harness.render();
+        harness.flushEffects();
+        assert.equal(tree.props.value.account, null);
+        assert.equal(tree.props.value.sessionExpired, true);
+        assert.equal(harness.notificationSessions.at(-1), null);
+        assert.equal(cleared, true);
+        assert.equal(harness.removed, true);
+    } finally {
+        global.setInterval = originalSetInterval;
+        global.clearInterval = originalClearInterval;
+    }
+}
+
 (async () => {
     await retryAfterTransientFailure();
     await confirmedSessionAbsenceEntersPublicFlow();
+    await expirationDuringUse();
     translationsCoverSupportedLanguages();
     console.log('auth-session-restore tests passed');
 })().catch((error) => {

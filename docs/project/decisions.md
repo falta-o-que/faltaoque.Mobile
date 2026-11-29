@@ -1,5 +1,14 @@
 # Decisões do projeto
 
+## 2026-11-28 — Sessão durante o uso, HTTPS e cascata
+
+O usuário confirmou que a API já usa HTTPS e que atualizou a URL no ambiente local. Autorizou remover a dependência e a configuração usadas exclusivamente para liberar HTTP. A remoção da configuração nativa exige nova build para alcançar instalações existentes.
+
+O usuário confirmou a cascata de exclusão de despensas no backend; deixa de ser uma confirmação pendente. Essa confirmação não representa um novo teste físico realizado pelo agente.
+
+Durante o uso, expiração da validade conhecida ou resposta 401 das operações autenticadas de despensa encerra a sessão e mostra o aviso existente no login. Respostas 403 indicam falta de permissão e não removem a sessão, inclusive na restauração. Falhas de rede e de armazenamento preservam a sessão para nova tentativa. Respostas atrasadas de tokens antigos não encerram um novo login.
+
+
 ## 2026-11-28 — Trabalho direto no chat
 
 Por preferência do usuário, o agente trabalha diretamente no chat por padrão. Subagentes ficam reservados a situações de necessidade concreta e, quando usados, herdam o modelo e o raciocínio ativos no chat, sujeitos às instruções e à disponibilidade do ambiente.

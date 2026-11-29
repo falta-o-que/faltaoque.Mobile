@@ -50,6 +50,26 @@ const session = {token: 'token', account: {id: 'a'}, expiration: '2099-01-01T00:
     await mod.exports.clearSession();
     assert.equal(local.has(key), false);
     assert.equal(secure.has(key), false);
+    let invalidations = 0;
+    const unsubscribe = mod.exports.subscribeSessionInvalidation(() => invalidations++);
+    await mod.exports.saveSession(session);
+    assert.equal(await mod.exports.invalidateSession('old-token'), false);
+    assert.deepEqual(await mod.exports.getSession(), session);
+    await mod.exports.checkSessionExpiration();
+    assert.equal(invalidations, 0);
+    await mod.exports.saveSession({...session, expiration: '2000-01-01T00:00:00Z'});
+    await Promise.all([mod.exports.checkSessionExpiration(), mod.exports.checkSessionExpiration()]);
+    assert.equal(invalidations, 1, 'concurrent expiration checks notify only once');
+    assert.equal(await mod.exports.getSession(), null);
+    await mod.exports.saveSession(session);
+    failRemove = true;
+    await assert.rejects(mod.exports.invalidateSession(session.token), /remove/);
+    assert.equal(invalidations, 1);
+    failRemove = false;
+    await mod.exports.saveSession({...session, token: 'new-token'});
+    await mod.exports.invalidateSession(session.token);
+    assert.equal((await mod.exports.getSession()).token, 'new-token', 'late 401 preserves new login');
+    unsubscribe();
     console.log('secure-session tests passed');
 })().catch(e => {
     console.error(e);

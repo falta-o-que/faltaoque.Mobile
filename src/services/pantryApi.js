@@ -1,4 +1,4 @@
-import {getSession} from '../repositories/sessionRepository';
+import {getSession, invalidateSession} from '../repositories/sessionRepository';
 
 const API_REQUEST_TIMEOUT_MS = 15000;
 
@@ -16,6 +16,10 @@ async function authenticatedToken(accountId) {
         throw new Error('UNAUTHENTICATED');
     }
     if (session.account.id !== accountId) throw new Error('ACCOUNT_MISMATCH');
+    if (Date.parse(session.expiration) <= Date.now()) {
+        await invalidateSession(session.token);
+        throw new Error('UNAUTHENTICATED');
+    }
     return session.token;
 }
 
@@ -45,6 +49,7 @@ async function request(path, {accountId, body, method = 'GET'} = {}) {
             timeout,
         ]);
         if (!response.ok) {
+            if (response.status === 401) await invalidateSession(token);
             const error = new Error('API_REQUEST_FAILED');
             error.status = response.status;
             throw error;

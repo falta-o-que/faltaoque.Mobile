@@ -41,7 +41,10 @@ function loadPantryApi() {
     });
     const module = {exports: {}};
     new Function('require', 'module', 'exports', code)((name) => {
-        if (name === '../repositories/sessionRepository') return {getSession: async () => session};
+        if (name === '../repositories/sessionRepository') return {
+            getSession: async () => session,
+            invalidateSession: async token => { if (session?.token === token) session = null; },
+        };
         throw new Error(`Unexpected import ${name}`);
     }, module, module.exports);
     return module.exports;
@@ -128,6 +131,20 @@ async function flushPromises() {
     await assert.rejects(api.listColors('account-1'), /UNAUTHENTICATED/);
     assert.equal(calls.length, callCount, 'missing session must fail before the network request');
     session = {token: 'token-1', account: {id: 'account-1'}};
+
+    const activeSession = session;
+    nextResponse({}, 403);
+    await assert.rejects(api.listPantries('account-1'), error => error.status === 403);
+    assert.equal(session, activeSession, 'permission denial preserves session');
+    nextResponse({}, 401);
+    await assert.rejects(api.listPantries('account-1'), error => error.status === 401);
+    assert.equal(session, null, '401 invalidates session');
+    session = {...activeSession, expiration: '2000-01-01T00:00:00Z'};
+    const beforeExpiry = calls.length;
+    await assert.rejects(api.listPantries('account-1'), /UNAUTHENTICATED/);
+    assert.equal(calls.length, beforeExpiry, 'expired session never reaches network');
+    assert.equal(session, null);
+    session = activeSession;
 
     nextResponse({message: 'not found'}, 404);
     await assert.rejects(api.getPantry({accountId: 'account-1', pantryId: 'missing'}), (error) => {

@@ -1,5 +1,13 @@
 # Estado atual
 
+## Sessão durante o uso e HTTPS — 28 de novembro de 2026
+
+- Implementada verificação da validade da sessão a cada 30 segundos na área autenticada, ao voltar ao primeiro plano e antes das requisições de despensa. Uma expiração ou resposta 401 encerra a sessão, limpa a sessão das notificações e retorna ao login com o aviso existente. Respostas 403 e falhas de rede não removem a sessão; a restauração também preserva o token em 403. A rota de consulta ao próprio usuário ainda precisa ser resolvida no backend para permitir a restauração de contas USER.
+- Invalidação compara o token atual; respostas antigas não encerram um novo login. Gravação, logout e invalidação são serializados; invalidações concorrentes notificam uma única vez. Falhas de armazenamento não são tratadas como sessão ausente.
+- Usuário confirmou HTTPS com URL já alterada no ambiente e cascata ao excluir despensa. Removidos app.config.js (usado somente para HTTP) e expo-build-properties. Não houve leitura nem alteração dos segredos. A retirada da permissão nativa de HTTP depende de nova build; não foi gerado bundle/build pelo agente.
+- Testes de sessão segura, restauração, cadastro/login e API de despensas passaram, cobrindo expiração, 401, preservação em 403, concorrência, retomada e limpeza do monitor. Validação física no Android pendente; iOS não testado fisicamente. As pendências históricas abaixo sobre HTTPS e confirmação da cascata ficam substituídas por esta atualização.
+
+
 ## Atualização manual das despensas — 28 de novembro de 2026
 
 - A Home e a tela de Despensas permitem puxar a lista para baixo para consultá-la novamente na API, inclusive nos estados vazio e de erro. Os cards existentes permanecem durante a atualização e em falha. Testes locais cobrem respostas atrasadas e alterações concorrentes; validação visual e do gesto no Android ainda pendente, iOS não testado fisicamente.
