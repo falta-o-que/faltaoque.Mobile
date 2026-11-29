@@ -1,109 +1,282 @@
 # Estado atual
 
+## Validação do bloqueio e botão estável — 29 de novembro de 2026
+
+- O usuário confirmou no Android o bloqueio ao desconectar na Home e com modal aberto, e a recuperação ao reconectar e
+  tentar novamente. A restauração ao fechar/reabrir continua impedida pela rota privada de perfil; não considerar esse
+  fluxo validado ou resolvido.
+- Ajustado o botão de reconexão: largura e altura estáveis entre Tentar novamente e Verificando conexão, sem indicador
+  giratório, conforme pedido posterior do usuário; durante a consulta aparece somente Verificando conexão. A altura
+  acompanha a escala de fonte, sem mudar pelo estado de carregamento. O texto usa uma linha para evitar deslocar o
+  conteúdo da tela. A correção visual ainda precisa ser conferida no aparelho; os testes connectivity,
+  pantry-loading-state e pantry-pull-to-refresh passaram. Não foi gerado bundle/build. iOS não testado fisicamente.
+
+## Nova build e acesso à documentação — 29 de novembro de 2026
+
+- Endereço público confirmado pelo usuário: `https://foq.intsis.com.br`. A variável local `EXPO_PUBLIC_API_URL` já
+  corresponde a esse endereço. Confirmado HTTP 200 em `/colors`, `/v3/api-docs` e `/swagger-ui/index.html`.
+  Swagger: https://foq.intsis.com.br/swagger-ui/index.html.
+
+- O usuário informou que gerou uma nova build. Instalação e validação do bloqueio global no aparelho ainda não foram
+  confirmadas. O próximo passo é validar perda/recuperação da conexão e restauração da sessão no Android.
+- Consulta de leitura à API configurada no ambiente confirmou HTTP 200 em `/v3/api-docs` (OpenAPI com 27 rotas) e
+  `/swagger-ui/index.html`. A documentação online está acessível deste ambiente; contratos devem ser conferidos
+  novamente antes de integrar novas funcionalidades. Nenhum token, senha ou valor do ambiente foi registrado.
+
 ## Ponto de retomada consolidado — 28 de novembro de 2026
 
-- Branch atual: `feature/DespensaPage`. Último commit observado: `12574c8` (`feat: implement session expiration checks and invalidate sessions on 401 responses`). O restante desta conversa está na árvore de trabalho, incluindo arquivos novos não rastreados; não foi solicitado commit/push. Preservar essas alterações ao retomar.
-- Já integrado: cadastro/login e CRUD de despensas pela API; sessão segura; banco local no esquema 13 com cache técnico de despensas remotas. Listas, compras, produtos e Dashboard ainda dependem dos dados locais. Compartilhamento e edição de perfil continuam sem integração concluída.
-- Decisões vigentes: HTTPS e cascata confirmados pelo usuário; sem modo offline; bloquear o app inteiro ao perder conexão, inclusive as funcionalidades locais. Manter sessão/dados e não repetir gravações automaticamente. 403 preserva sessão; expiração ou 401 encerram a sessão com aviso. Os registros históricos abaixo não reabrem essas decisões.
-- Mudanças ainda sem commit: painel de erro compartilhado de Home/Despensas, exclamação ajustada e conferida por captura ADB, ocultação dos cards em erro e bloqueio global de conexão. Principais arquivos novos: `src/components/PantryLoadError/styles.js`, `src/components/ConnectionGate/index.js`, `src/components/ConnectionGate/styles.js`, `src/services/connectivityService.js` e `tests/connectivity.cjs`. O bloqueio preserva telas e formulários montados; reconexão consulta somente `GET /colors` e atualiza as listagens sem repetir gravações.
-- Próximo passo concreto: o usuário precisa gerar/instalar nova build de desenvolvimento Android para incluir `expo-network ~57.0.3`. Não basta OTA para adicionar o módulo nativo. O agente não gerou build nem bundle. Validar desconexão na Home, em outra aba e com modal aberto; tentativa de requisição após perder conexão; botão voltar sem contornar o bloqueio; Tentar novamente e retorno da rede; preservação de sessão/dados; sessão vencida durante o bloqueio; conferir o resultado de uma gravação interrompida antes de repetir. O bloqueio global ainda não foi validado fisicamente; iOS não testado fisicamente.
-- Pendência independente: confirmar uma rota acessível a USER para consultar o próprio usuário na restauração. `GET /users/{id}` era restrito a ADMIN no código recebido; o mobile agora preserva o token em 403, mas isso não resolve a autorização da rota.
-- Verificação desta etapa: passaram `connectivity.cjs`, `auth-session-restore.cjs`, `secure-session.cjs`, `registration-session.cjs`, `pantry-api.cjs`, `pantry-remote-service.cjs`, `pantry-remote-cache.cjs`, `pantry-loading-state.cjs`, `pantry-pull-to-refresh.cjs`, `create-pantry-submit-lock.cjs`, `font-startup.cjs`, `checkout-errors-localization.cjs` e `notification-session.cjs`, todos em `tests/`. Não foi uma execução da suíte completa; falhas históricas não foram reavaliadas nesta etapa.
-- Configuração local: manter `EXPO_PUBLIC_API_URL` apontando para HTTPS e a chave do Maps somente no ambiente local. Não copiar segredos para documentação ou commits. Navbar e ícones continuam áreas humanas protegidas.
+- Branch atual: `feature/DespensaPage`. Último commit observado: `12574c8`
+  (`feat: implement session expiration checks and invalidate sessions on 401 responses`). O restante desta conversa está
+  na árvore de trabalho, incluindo arquivos novos não rastreados; não foi solicitado commit/push. Preservar essas
+  alterações ao retomar.
+- Já integrado: cadastro/login e CRUD de despensas pela API; sessão segura; banco local no esquema 13 com cache técnico
+  de despensas remotas. Listas, compras, produtos e Dashboard ainda dependem dos dados locais. Compartilhamento e edição
+  de perfil continuam sem integração concluída.
+- Decisões vigentes: HTTPS e cascata confirmados pelo usuário; sem modo offline; bloquear o app inteiro ao perder
+  conexão, inclusive as funcionalidades locais. Manter sessão/dados e não repetir gravações automaticamente. 403
+  preserva sessão; expiração ou 401 encerram a sessão com aviso. Os registros históricos abaixo não reabrem essas
+  decisões.
+- Mudanças ainda sem commit: painel de erro compartilhado de Home/Despensas, exclamação ajustada e conferida por captura
+  ADB, ocultação dos cards em erro e bloqueio global de conexão. Principais arquivos novos:
+  `src/components/PantryLoadError/styles.js`, `src/components/ConnectionGate/index.js`,
+  `src/components/ConnectionGate/styles.js`, `src/services/connectivityService.js` e `tests/connectivity.cjs`. O
+  bloqueio preserva telas e formulários montados; reconexão consulta somente `GET /colors` e atualiza as listagens sem
+  repetir gravações.
+- Próximo passo concreto: o usuário precisa gerar/instalar nova build de desenvolvimento Android para incluir
+  `expo-network ~57.0.3`. Não basta OTA para adicionar o módulo nativo. O agente não gerou build nem bundle. Validar
+  desconexão na Home, em outra aba e com modal aberto; tentativa de requisição após perder conexão; botão voltar sem
+  contornar o bloqueio; Tentar novamente e retorno da rede; preservação de sessão/dados; sessão vencida durante o
+  bloqueio; conferir o resultado de uma gravação interrompida antes de repetir. O bloqueio global ainda não foi validado
+  fisicamente; iOS não testado fisicamente.
+- Pendência independente: confirmar uma rota acessível a USER para consultar o próprio usuário na restauração.
+  `GET /users/{id}` era restrito a ADMIN no código recebido; o mobile agora preserva o token em 403, mas isso não
+  resolve a autorização da rota.
+- Verificação desta etapa: passaram `connectivity.cjs`, `auth-session-restore.cjs`, `secure-session.cjs`,
+  `registration-session.cjs`, `pantry-api.cjs`, `pantry-remote-service.cjs`, `pantry-remote-cache.cjs`,
+  `pantry-loading-state.cjs`, `pantry-pull-to-refresh.cjs`, `create-pantry-submit-lock.cjs`, `font-startup.cjs`,
+  `checkout-errors-localization.cjs` e `notification-session.cjs`, todos em `tests/`. Não foi uma execução da suíte
+  completa; falhas históricas não foram reavaliadas nesta etapa.
+- Configuração local: manter `EXPO_PUBLIC_API_URL` apontando para HTTPS e a chave do Maps somente no ambiente local. Não
+  copiar segredos para documentação ou commits. Navbar e ícones continuam áreas humanas protegidas.
 
 ## Bloqueio global de conexão — 28 de novembro de 2026
 
-- Implementado ConnectionGate em toda a aplicação, inclusive autenticação e funcionalidades locais. A tela bloqueia interação e retorno pelo botão voltar, preservando os componentes, sessão e dados. Rede desconectada, falhas de transporte, timeout e respostas 5xx da API acionam o bloqueio; 401/403 e erros de validação continuam nos respectivos fluxos. Alertas de erro comuns não sobrepõem o bloqueio.
-- Tentar novamente consulta GET /colors sem credenciais ou gravações; mudanças de rede e retorno ao primeiro plano iniciam uma nova verificação. Respostas antigas não liberam o app após uma falha mais recente. Ao recuperar, Home/Despensas fazem nova leitura e a restauração com erro transitório pode tentar novamente. Nenhuma gravação é repetida automaticamente; a tela orienta conferir uma alteração antes de repeti-la.
-- Cards são ocultados durante erro de carregamento, mas os dados/cache são preservados. O registro anterior de manter cards visíveis após falha de atualização fica substituído por esta decisão.
-- Adicionado expo-network ~57.0.3 com npx expo install após consulta da documentação do SDK 57. Uma nova build de desenvolvimento é necessária para incluir o módulo nativo; não foi gerado bundle/build nem feita validação física deste fluxo. Android precisa validar perda e recuperação da rede dentro e fora de modais, falha durante gravação e sessão expirada durante o bloqueio; iOS não testado fisicamente.
-- Passaram os testes de conectividade (rede, retry, timeout, concorrência e limpeza), restauração, sessão segura, cadastro/login, API/cache/serviço de despensas, carregamento, atualização com recuperação, trava de criação, fontes, localização de erros de checkout e sessão de notificações.
-
+- Implementado ConnectionGate em toda a aplicação, inclusive autenticação e funcionalidades locais. A tela bloqueia
+  interação e retorno pelo botão voltar, preservando os componentes, sessão e dados. Rede desconectada, falhas de
+  transporte, timeout e respostas 5xx da API acionam o bloqueio; 401/403 e erros de validação continuam nos respectivos
+  fluxos. Alertas de erro comuns não sobrepõem o bloqueio.
+- Tentar novamente consulta GET /colors sem credenciais ou gravações; mudanças de rede e retorno ao primeiro plano
+  iniciam uma nova verificação. Respostas antigas não liberam o app após uma falha mais recente. Ao recuperar,
+  Home/Despensas fazem nova leitura e a restauração com erro transitório pode tentar novamente. Nenhuma gravação é
+  repetida automaticamente; a tela orienta conferir uma alteração antes de repeti-la.
+- Cards são ocultados durante erro de carregamento, mas os dados/cache são preservados. O registro anterior de manter
+  cards visíveis após falha de atualização fica substituído por esta decisão.
+- Adicionado expo-network ~57.0.3 com npx expo install após consulta da documentação do SDK 57. Uma nova build de
+  desenvolvimento é necessária para incluir o módulo nativo; não foi gerado bundle/build nem feita validação física
+  deste fluxo. Android precisa validar perda e recuperação da rede dentro e fora de modais, falha durante gravação e
+  sessão expirada durante o bloqueio; iOS não testado fisicamente.
+- Passaram os testes de conectividade (rede, retry, timeout, concorrência e limpeza), restauração, sessão segura,
+  cadastro/login, API/cache/serviço de despensas, carregamento, atualização com recuperação, trava de criação, fontes,
+  localização de erros de checkout e sessão de notificações.
 
 ## Estado de erro das despensas — 28 de novembro de 2026
 
-- Home e Despensas usam um painel de erro centralizado com símbolo de atenção, título, orientação de conexão traduzida e botão verde de nova tentativa. Estilos compartilhados preservam o tema, a escala de fonte e a rolagem existente. Testes de carregamento e atualização passaram; o alinhamento do símbolo foi ajustado 2 px para baixo e conferido por captura ADB no Android a pedido do usuário. Não foi gerado bundle; iOS não testado fisicamente.
-
+- Home e Despensas usam um painel de erro centralizado com símbolo de atenção, título, orientação de conexão traduzida e
+  botão verde de nova tentativa. Estilos compartilhados preservam o tema, a escala de fonte e a rolagem existente.
+  Testes de carregamento e atualização passaram; o alinhamento do símbolo foi ajustado 2 px para baixo e conferido por
+  captura ADB no Android a pedido do usuário. Não foi gerado bundle; iOS não testado fisicamente.
 
 ## Sessão durante o uso e HTTPS — 28 de novembro de 2026
 
-- Implementada verificação da validade da sessão a cada 30 segundos na área autenticada, ao voltar ao primeiro plano e antes das requisições de despensa. Uma expiração ou resposta 401 encerra a sessão, limpa a sessão das notificações e retorna ao login com o aviso existente. Respostas 403 e falhas de rede não removem a sessão; a restauração também preserva o token em 403. A rota de consulta ao próprio usuário ainda precisa ser resolvida no backend para permitir a restauração de contas USER.
-- Invalidação compara o token atual; respostas antigas não encerram um novo login. Gravação, logout e invalidação são serializados; invalidações concorrentes notificam uma única vez. Falhas de armazenamento não são tratadas como sessão ausente.
-- Usuário confirmou HTTPS com URL já alterada no ambiente e cascata ao excluir despensa. Removidos app.config.js (usado somente para HTTP) e expo-build-properties. Não houve leitura nem alteração dos segredos. A retirada da permissão nativa de HTTP depende de nova build; não foi gerado bundle/build pelo agente.
-- Testes de sessão segura, restauração, cadastro/login e API de despensas passaram, cobrindo expiração, 401, preservação em 403, concorrência, retomada e limpeza do monitor. Validação física no Android pendente; iOS não testado fisicamente. As pendências históricas abaixo sobre HTTPS e confirmação da cascata ficam substituídas por esta atualização.
-
+- Implementada verificação da validade da sessão a cada 30 segundos na área autenticada, ao voltar ao primeiro plano e
+  antes das requisições de despensa. Uma expiração ou resposta 401 encerra a sessão, limpa a sessão das notificações e
+  retorna ao login com o aviso existente. Respostas 403 e falhas de rede não removem a sessão; a restauração também
+  preserva o token em 403. A rota de consulta ao próprio usuário ainda precisa ser resolvida no backend para permitir a
+  restauração de contas USER.
+- Invalidação compara o token atual; respostas antigas não encerram um novo login. Gravação, logout e invalidação são
+  serializados; invalidações concorrentes notificam uma única vez. Falhas de armazenamento não são tratadas como sessão
+  ausente.
+- Usuário confirmou HTTPS com URL já alterada no ambiente e cascata ao excluir despensa. Removidos app.config.js (usado
+  somente para HTTP) e expo-build-properties. Não houve leitura nem alteração dos segredos. A retirada da permissão
+  nativa de HTTP depende de nova build; não foi gerado bundle/build pelo agente.
+- Testes de sessão segura, restauração, cadastro/login e API de despensas passaram, cobrindo expiração, 401, preservação
+  em 403, concorrência, retomada e limpeza do monitor. Validação física no Android pendente; iOS não testado
+  fisicamente. As pendências históricas abaixo sobre HTTPS e confirmação da cascata ficam substituídas por esta
+  atualização.
 
 ## Atualização manual das despensas — 28 de novembro de 2026
 
-- A Home e a tela de Despensas permitem puxar a lista para baixo para consultá-la novamente na API, inclusive nos estados vazio e de erro. Os cards existentes permanecem durante a atualização e em falha. Testes locais cobrem respostas atrasadas e alterações concorrentes; validação visual e do gesto no Android ainda pendente, iOS não testado fisicamente.
+- A Home e a tela de Despensas permitem puxar a lista para baixo para consultá-la novamente na API, inclusive nos
+  estados vazio e de erro. Os cards existentes permanecem durante a atualização e em falha. Testes locais cobrem
+  respostas atrasadas e alterações concorrentes; validação visual e do gesto no Android ainda pendente, iOS não testado
+  fisicamente.
 
 ## Proteção do fluxo de despensas — 28 de novembro de 2026
 
-- O formulário bloqueia submissões simultâneas com uma trava síncrona; as requisições da API têm limite de 15 segundos, inclusive para leitura da resposta. Se uma gravação expirar, o app orienta conferir o resultado antes de repetir. Testes locais cobrem duplo toque, nova tentativa e requisições sem resposta; validação no aparelho pendente.
-- A revisão identificou outra pendência: se o token expirar durante o uso, as operações de despensa podem falhar sem encerrar a sessão ou solicitar novo login. Tratar separadamente sem presumir que toda resposta 403 significa token inválido.
+- O formulário bloqueia submissões simultâneas com uma trava síncrona; as requisições da API têm limite de 15 segundos,
+  inclusive para leitura da resposta. Se uma gravação expirar, o app orienta conferir o resultado antes de repetir.
+  Testes locais cobrem duplo toque, nova tentativa e requisições sem resposta; validação no aparelho pendente.
+- A revisão identificou outra pendência: se o token expirar durante o uso, as operações de despensa podem falhar sem
+  encerrar a sessão ou solicitar novo login. Tratar separadamente sem presumir que toda resposta 403 significa token
+  inválido.
 
 ## Integração de despensas — 28 de novembro de 2026
 
-- Despensas são listadas, criadas, editadas e excluídas pela API autenticada. As cores vêm do catálogo da API; nome de endereço e contagens de listas/produtos permanecem locais. Um cache técnico usa o ID remoto para os fluxos que ainda não foram integrados. O usuário autorizou descartar as despensas locais anteriores e seus dados associados; a atualização para o esquema 13 descarta o banco válido da versão 12 na primeira abertura, sem migrar esses dados e sem apagar a sessão.
-- A resposta remota ausente ou inválida e as falhas de rede não apagam os dados locais. Alterações remotas com resultado incerto orientam atualizar e conferir antes de repetir. A exclusão primeiro chama a API e depois remove os vínculos locais; a cascata no backend é esperada pelo usuário, mas ainda precisa ser confirmada e validada. Uma mesma despensa hospedada que já tenha dados locais pertencentes a outra conta neste aparelho é bloqueada para evitar exposição dos dados; compartilhamento ainda não está integrado.
-- A inicialização do banco foi serializada e relê o valor antes de recriar o banco, tratando a corrida B35 na implementação local. Os testes de versão, descarte, preservação em falhas, concorrência, cache e serviços de despensa passaram. Dados inválidos, versões desconhecidas ou futuras e gravações pendentes não são descartados automaticamente. A validação em aparelho continua pendente.
-- Falta validar criação, edição, listagem e exclusão com uma conta real no Android, incluindo CEP, cores, falhas de rede e a exclusão dos dados vinculados no servidor. O usuário cuida da verificação de build; iOS não foi testado fisicamente. Os problemas de restauração de sessão e HTTPS descritos abaixo permanecem relevantes.
+- Despensas são listadas, criadas, editadas e excluídas pela API autenticada. As cores vêm do catálogo da API; nome de
+  endereço e contagens de listas/produtos permanecem locais. Um cache técnico usa o ID remoto para os fluxos que ainda
+  não foram integrados. O usuário autorizou descartar as despensas locais anteriores e seus dados associados; a
+  atualização para o esquema 13 descarta o banco válido da versão 12 na primeira abertura, sem migrar esses dados e sem
+  apagar a sessão.
+- A resposta remota ausente ou inválida e as falhas de rede não apagam os dados locais. Alterações remotas com resultado
+  incerto orientam atualizar e conferir antes de repetir. A exclusão primeiro chama a API e depois remove os vínculos
+  locais; a cascata no backend é esperada pelo usuário, mas ainda precisa ser confirmada e validada. Uma mesma despensa
+  hospedada que já tenha dados locais pertencentes a outra conta neste aparelho é bloqueada para evitar exposição dos
+  dados; compartilhamento ainda não está integrado.
+- A inicialização do banco foi serializada e relê o valor antes de recriar o banco, tratando a corrida B35 na
+  implementação local. Os testes de versão, descarte, preservação em falhas, concorrência, cache e serviços de despensa
+  passaram. Dados inválidos, versões desconhecidas ou futuras e gravações pendentes não são descartados automaticamente.
+  A validação em aparelho continua pendente.
+- Falta validar criação, edição, listagem e exclusão com uma conta real no Android, incluindo CEP, cores, falhas de rede
+  e a exclusão dos dados vinculados no servidor. O usuário cuida da verificação de build; iOS não foi testado
+  fisicamente. Os problemas de restauração de sessão e HTTPS descritos abaixo permanecem relevantes.
 
 ## Aviso de sessão encerrada — 28 de novembro de 2026
 
-- Pendências registradas após análise do código da API fornecido pelo usuário: o JWT é emitido com validade de duas horas, mas `GET /users/{id}`, usado pelo mobile para restaurar a sessão, é restrito a ADMIN no código recebido. Para uma conta USER, isso pode causar resposta 403 e a remoção da sessão pelo mobile mesmo com token válido. Confirmar a versão implantada e o perfil da conta; disponibilizar no backend uma consulta ao próprio usuário autenticado e ajustar o mobile para utilizá-la. Diferenciar falta de permissão (403) de token inválido antes de apagar a sessão. Nenhuma dessas correções foi aplicada nesta análise.
-- A API hospedada usa HTTP no momento; a configuração nativa do perfil de produção não permite tráfego HTTP. A equipe pretende disponibilizar HTTPS; após a mudança, atualizar a URL e planejar a remoção da configuração de HTTP e do `expo-build-properties` na próxima build nativa, caso não haja outro uso. Não considerar a build de produção pronta para a API HTTP atual.
+- Pendências registradas após análise do código da API fornecido pelo usuário: o JWT é emitido com validade de duas
+  horas, mas `GET /users/{id}`, usado pelo mobile para restaurar a sessão, é restrito a ADMIN no código recebido. Para
+  uma conta USER, isso pode causar resposta 403 e a remoção da sessão pelo mobile mesmo com token válido. Confirmar a
+  versão implantada e o perfil da conta; disponibilizar no backend uma consulta ao próprio usuário autenticado e ajustar
+  o mobile para utilizá-la. Diferenciar falta de permissão (403) de token inválido antes de apagar a sessão. Nenhuma
+  dessas correções foi aplicada nesta análise.
+- A API hospedada usa HTTP no momento; a configuração nativa do perfil de produção não permite tráfego HTTP. A equipe
+  pretende disponibilizar HTTPS; após a mudança, atualizar a URL e planejar a remoção da configuração de HTTP e do
+  `expo-build-properties` na próxima build nativa, caso não haja outro uso. Não considerar a build de produção pronta
+  para a API HTTP atual.
 
-- Ao restaurar uma sessão expirada ou rejeitada pela API, o app agora informa que a sessão terminou e pede novo login. Falhas de conexão continuam preservando a sessão e oferecendo nova tentativa. Os testes locais de autenticação, restauração e armazenamento seguro passaram; falta validar o aviso no aparelho.
-- O usuário relatou que a build de desenvolvimento volta ao login imediatamente ao fechar e reabrir, com aparência de dados ausentes. A causa ainda não foi identificada; investigar a resposta autenticada da API, a validade recebida e a persistência no aparelho sem registrar tokens ou senhas. O descarte de bancos anteriores ao esquema 12 ocorreu por decisão previamente autorizada e não explica, por si só, descartes repetidos.
+- Ao restaurar uma sessão expirada ou rejeitada pela API, o app agora informa que a sessão terminou e pede novo login.
+  Falhas de conexão continuam preservando a sessão e oferecendo nova tentativa. Os testes locais de autenticação,
+  restauração e armazenamento seguro passaram; falta validar o aviso no aparelho.
+- O usuário relatou que a build de desenvolvimento volta ao login imediatamente ao fechar e reabrir, com aparência de
+  dados ausentes. A causa ainda não foi identificada; investigar a resposta autenticada da API, a validade recebida e a
+  persistência no aparelho sem registrar tokens ou senhas. O descarte de bancos anteriores ao esquema 12 ocorreu por
+  decisão previamente autorizada e não explica, por si só, descartes repetidos.
 
 ## Passagem para outra máquina — 27 de novembro de 2026
 
-- Base desta passagem: branch `feature/LoginPage`, commit `bc22b37` (`feat: add session restoration error handling and update avatar color logic based on API response`). A árvore estava limpa e a branch acompanhava `origin/feature/LoginPage` antes da edição desta passagem; as atualizações desta documentação precisam ser incluídas na sincronização que o usuário fará.
-- A autenticação usa a API: cadastro consulta cores e envia o ID selecionado; login recebe token, usuário e validade; a sessão fica no SecureStore. Na restauração, somente expiração ou rejeição da consulta autenticada removem a sessão; falha de rede ou de cores apresenta opção de tentar novamente. O perfil está temporariamente indisponível. Despensas, listas e compras ainda são locais e não estão sincronizadas com o backend.
-- O banco local está no esquema 12, sem tabela `users`. O usuário autorizou descartar os bancos locais de versões anteriores; a abertura do banco atualizado os recria sem migrar seus dados. A preferência de agrupamento de marcas não deve ser sobrescrita após erro de leitura ou dados inválidos.
-- Última suíte local executada nesta conversa: 41 scripts, 40 passaram. `tests/settings-notification-permission-sync.cjs` falhou porque o mock não contempla `FormattedDocument`; não foi corrigido. Passaram os testes específicos de autenticação, sessão segura, nova tentativa e preferência de agrupamento. Não houve execução de Expo para verificar build por preferência expressa do usuário; não há validação física posterior dessas últimas correções.
-- Na outra máquina, recriar a configuração local `EXPO_PUBLIC_API_URL` em `.env.local` com o endereço alcançável da API e configurar separadamente `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` se os fluxos de endereço forem utilizados. Esses arquivos/valores locais não acompanham o repositório; senhas e tokens de usuários não pertencem ao `.env`. Para HTTP local no Android é necessária uma build de desenvolvimento com a configuração nativa atual e conectividade do aparelho à rede da API; antes do uso real, configurar HTTPS.
-- Próxima verificação: no Android, testar cadastro com cores diferentes, login manual, fechamento e restauração, desconexão temporária seguida de nova tentativa, e logout. Confirmar que a conta e a cor correspondem ao backend e que falha em `/colors` não apaga a sessão. O usuário informou que cuidará da verificação de build; iOS não foi testado fisicamente.
-- Pendências relevantes: B35 (inicializações concorrentes podem sobrescrever dados) segue aberto; B41 e C03 foram tratados, mas aguardam validação física. Consultar `docs/reports/auditoria-bugs-2026-11-06.md` e reavaliar os demais achados históricos antes de considerá-los atuais.
+- Base desta passagem: branch `feature/LoginPage`, commit `bc22b37`
+  (`feat: add session restoration error handling and update avatar color logic based on API response`). A árvore estava
+  limpa e a branch acompanhava `origin/feature/LoginPage` antes da edição desta passagem; as atualizações desta
+  documentação precisam ser incluídas na sincronização que o usuário fará.
+- A autenticação usa a API: cadastro consulta cores e envia o ID selecionado; login recebe token, usuário e validade; a
+  sessão fica no SecureStore. Na restauração, somente expiração ou rejeição da consulta autenticada removem a sessão;
+  falha de rede ou de cores apresenta opção de tentar novamente. O perfil está temporariamente indisponível. Despensas,
+  listas e compras ainda são locais e não estão sincronizadas com o backend.
+- O banco local está no esquema 12, sem tabela `users`. O usuário autorizou descartar os bancos locais de versões
+  anteriores; a abertura do banco atualizado os recria sem migrar seus dados. A preferência de agrupamento de marcas não
+  deve ser sobrescrita após erro de leitura ou dados inválidos.
+- Última suíte local executada nesta conversa: 41 scripts, 40 passaram.
+  `tests/settings-notification-permission-sync.cjs` falhou porque o mock não contempla `FormattedDocument`; não foi
+  corrigido. Passaram os testes específicos de autenticação, sessão segura, nova tentativa e preferência de agrupamento.
+  Não houve execução de Expo para verificar build por preferência expressa do usuário; não há validação física posterior
+  dessas últimas correções.
+- Na outra máquina, recriar a configuração local `EXPO_PUBLIC_API_URL` em `.env.local` com o endereço alcançável da API
+  e configurar separadamente `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` se os fluxos de endereço forem utilizados. Esses
+  arquivos/valores locais não acompanham o repositório; senhas e tokens de usuários não pertencem ao `.env`. Para HTTP
+  local no Android é necessária uma build de desenvolvimento com a configuração nativa atual e conectividade do aparelho
+  à rede da API; antes do uso real, configurar HTTPS.
+- Próxima verificação: no Android, testar cadastro com cores diferentes, login manual, fechamento e restauração,
+  desconexão temporária seguida de nova tentativa, e logout. Confirmar que a conta e a cor correspondem ao backend e que
+  falha em `/colors` não apaga a sessão. O usuário informou que cuidará da verificação de build; iOS não foi testado
+  fisicamente.
+- Pendências relevantes: B35 (inicializações concorrentes podem sobrescrever dados) segue aberto; B41 e C03 foram
+  tratados, mas aguardam validação física. Consultar `docs/reports/auditoria-bugs-2026-11-06.md` e reavaliar os demais
+  achados históricos antes de considerá-los atuais.
 
 ## Correções de sessão e preferências — 27 de novembro de 2026
 
-- A sessão só é removida por expiração ou rejeição da consulta autenticada do usuário; falhas de `/colors` preservam o token. Falhas transitórias de restauração oferecem nova tentativa sem exigir reiniciar o app. O token é salvo no SecureStore; a chave antiga no AsyncStorage serve apenas para migração e limpeza e é removida antes de salvar uma nova sessão.
-- Resposta HTTP 404 no login informa indisponibilidade da rota, em vez de culpar as credenciais. B41 foi corrigido: erro de leitura ou preferências inválidas interrompem a operação e não sobrescrevem os dados. A falha de restauração C03 foi tratada com nova tentativa. Validação física no Android e iOS permanece pendente.
+- A sessão só é removida por expiração ou rejeição da consulta autenticada do usuário; falhas de `/colors` preservam o
+  token. Falhas transitórias de restauração oferecem nova tentativa sem exigir reiniciar o app. O token é salvo no
+  SecureStore; a chave antiga no AsyncStorage serve apenas para migração e limpeza e é removida antes de salvar uma nova
+  sessão.
+- Resposta HTTP 404 no login informa indisponibilidade da rota, em vez de culpar as credenciais. B41 foi corrigido: erro
+  de leitura ou preferências inválidas interrompem a operação e não sobrescrevem os dados. A falha de restauração C03
+  foi tratada com nova tentativa. Validação física no Android e iOS permanece pendente.
 
 ## Integração inicial de autenticação — 27 de novembro de 2026
 
-- A cor do avatar no login e na restauração agora vem do ID da conta consultado no catálogo `/colors`, sem priorizar preferência antiga do aparelho. A paleta usa `#00DD00` como no backend; despensas locais que registraram `#168A62` são exibidas com `#00DD00` sem apagar seus dados. Falta validação física do fluxo.
+- A cor do avatar no login e na restauração agora vem do ID da conta consultado no catálogo `/colors`, sem priorizar
+  preferência antiga do aparelho. A paleta usa `#00DD00` como no backend; despensas locais que registraram `#168A62` são
+  exibidas com `#00DD00` sem apagar seus dados. Falta validação física do fluxo.
 
-- Após relato de cadastro criado sem login, corrigida a interpretação da validade retornada pela API: o backend usa `dd/MM/yyyy HH:mm:ss` no fuso GMT-03:00, enquanto o mobile esperava ISO. O app agora normaliza esse formato para UTC e continua rejeitando datas inválidas ou expiradas. Testes locais passaram; falta o usuário confirmar login manual e automático no aparelho contra o servidor implantado.
+- Após relato de cadastro criado sem login, corrigida a interpretação da validade retornada pela API: o backend usa
+  `dd/MM/yyyy HH:mm:ss` no fuso GMT-03:00, enquanto o mobile esperava ISO. O app agora normaliza esse formato para UTC e
+  continua rejeitando datas inválidas ou expiradas. Testes locais passaram; falta o usuário confirmar login manual e
+  automático no aparelho contra o servidor implantado.
 
-- Login e cadastro usam `POST /auth/login` e `POST /auth/sign-up` do Swagger disponibilizado na rede local. O endereço é configurado em `EXPO_PUBLIC_API_URL` no `.env.local`. O cadastro consulta `GET /colors` e envia o ID correspondente ao código hexadecimal selecionado; se não houver correspondência única, não envia o cadastro. A rota pública respondeu HTTP 200 em 27 de novembro e retornou as 12 cores, incluindo o verde `#00DD00` atualmente usado no app. O cadastro completo ainda requer validação real. Não colocar senhas ou tokens no `.env`.
-- O token e a sessão ativa ficam no SecureStore, conforme solicitação posterior do usuário. Uma sessão anteriormente salva no AsyncStorage é transferida ao armazenamento seguro e removida do armazenamento antigo. A restauração consulta o usuário com Bearer token; expiração ou rejeição da sessão exige novo login. A cor do avatar é resolvida pelo ID retornado pela API e pelo catálogo de cores.
-- A tabela local `users` foi removida. O esquema local é versão 12 e, conforme autorizado pelo usuário, bancos anteriores são descartados quando o banco local for aberto. Despensas e demais dados ainda usam adaptadores locais e seus vínculos usam o ID da conta da API. Não há migração nem sincronização dos dados anteriores.
-- Edição de perfil fica temporariamente indisponível; ao selecionar Perfil, o app informa que a atualização está em andamento. O contrato `PUT /users/{id}` exige senha mesmo para outras alterações, enquanto o fluxo atual permite manter a senha sem informá-la. Cadastro e login reais no aparelho ainda precisam de validação com o backend; iOS não foi testado fisicamente.
-- O servidor HTTP é provisório para desenvolvimento na rede local. Uma build Android de desenvolvimento nova é necessária para aplicar a configuração nativa de HTTP; builds de produção não habilitam tráfego HTTP pela configuração adicionada. Antes de uso real é necessário HTTPS.
+- Login e cadastro usam `POST /auth/login` e `POST /auth/sign-up` do Swagger disponibilizado na rede local. O endereço é
+  configurado em `EXPO_PUBLIC_API_URL` no `.env.local`. O cadastro consulta `GET /colors` e envia o ID correspondente ao
+  código hexadecimal selecionado; se não houver correspondência única, não envia o cadastro. A rota pública respondeu
+  HTTP 200 em 27 de novembro e retornou as 12 cores, incluindo o verde `#00DD00` atualmente usado no app. O cadastro
+  completo ainda requer validação real. Não colocar senhas ou tokens no `.env`.
+- O token e a sessão ativa ficam no SecureStore, conforme solicitação posterior do usuário. Uma sessão anteriormente
+  salva no AsyncStorage é transferida ao armazenamento seguro e removida do armazenamento antigo. A restauração consulta
+  o usuário com Bearer token; expiração ou rejeição da sessão exige novo login. A cor do avatar é resolvida pelo ID
+  retornado pela API e pelo catálogo de cores.
+- A tabela local `users` foi removida. O esquema local é versão 12 e, conforme autorizado pelo usuário, bancos
+  anteriores são descartados quando o banco local for aberto. Despensas e demais dados ainda usam adaptadores locais e
+  seus vínculos usam o ID da conta da API. Não há migração nem sincronização dos dados anteriores.
+- Edição de perfil fica temporariamente indisponível; ao selecionar Perfil, o app informa que a atualização está em
+  andamento. O contrato `PUT /users/{id}` exige senha mesmo para outras alterações, enquanto o fluxo atual permite
+  manter a senha sem informá-la. Cadastro e login reais no aparelho ainda precisam de validação com o backend; iOS não
+  foi testado fisicamente.
+- O servidor HTTP é provisório para desenvolvimento na rede local. Uma build Android de desenvolvimento nova é
+  necessária para aplicar a configuração nativa de HTTP; builds de produção não habilitam tráfego HTTP pela configuração
+  adicionada. Antes de uso real é necessário HTTPS.
 
 ## Pendências de desempenho nas listas de compras — 16 de novembro de 2026
 
-Na branch `feature/MockData`, o usuário relatou lentidão intensa ao abrir a tela de uma despensa com lista de compras populada e, separadamente, ao abrir as sugestões de mercado. O histórico demonstrativo tinha 24 compras e 384 ocorrências de produtos. Os gargalos identificados estão em código compartilhado e também podem afetar dados reais na `develop` quando o histórico cresce. **As correções abaixo ainda precisam ser aplicadas e verificadas na `develop`.**
+Na branch `feature/MockData`, o usuário relatou lentidão intensa ao abrir a tela de uma despensa com lista de compras
+populada e, separadamente, ao abrir as sugestões de mercado. O histórico demonstrativo tinha 24 compras e 384
+ocorrências de produtos. Os gargalos identificados estão em código compartilhado e também podem afetar dados reais na
+`develop` quando o histórico cresce. **As correções abaixo ainda precisam ser aplicadas e verificadas na `develop`.**
 
-1. **Abertura da tela de listas:** `listGroceryLists` em `src/services/groceryListService.js` calculava a estimativa da lista ativa três vezes: em `readScope` durante a atualização, novamente para persistir o preço e outra vez após reler o banco. Em `src/services/groceryPriceEstimateService.js`, a comparação de cada item com cada ocorrência normalizava os mesmos nomes repetidamente. Na demo, a correção reutilizou as views e estimativas da operação enfileirada e normalizou os tokens uma vez por nome durante cada cálculo. Ao portar, preservar o isolamento por conta, a fila e as garantias de erro e persistência do banco, assim como as regras atuais de correspondência, embalagem e preço.
-2. **Sugestões de mercado:** `src/services/groceryMarketSuggestionService.js` repetia a normalização e a comparação de nomes e marcas sobre o histórico. Além disso, a resposta do Geocoding para “Mais perto” bloqueava a entrega das outras opções. Na demo, os nomes e marcas foram reutilizados no cálculo, e “Melhor custo-benefício” e “Marcas mais compradas” passaram a aparecer assim que calculados, enquanto “Mais perto” aguarda a localização. Em `src/screens/GroceryListScreen/index.js`, proteger respostas atrasadas para que não atualizem listas ou telas já invalidadas. Preservar as regras de cobertura, preço, marcas e as mensagens de falha de localização.
+1. **Abertura da tela de listas:** `listGroceryLists` em `src/services/groceryListService.js` calculava a estimativa da
+   lista ativa três vezes: em `readScope` durante a atualização, novamente para persistir o preço e outra vez após reler
+   o banco. Em `src/services/groceryPriceEstimateService.js`, a comparação de cada item com cada ocorrência normalizava
+   os mesmos nomes repetidamente. Na demo, a correção reutilizou as views e estimativas da operação enfileirada e
+   normalizou os tokens uma vez por nome durante cada cálculo. Ao portar, preservar o isolamento por conta, a fila e as
+   garantias de erro e persistência do banco, assim como as regras atuais de correspondência, embalagem e preço.
+2. **Sugestões de mercado:** `src/services/groceryMarketSuggestionService.js` repetia a normalização e a comparação de
+   nomes e marcas sobre o histórico. Além disso, a resposta do Geocoding para “Mais perto” bloqueava a entrega das
+   outras opções. Na demo, os nomes e marcas foram reutilizados no cálculo, e “Melhor custo-benefício” e “Marcas mais
+   compradas” passaram a aparecer assim que calculados, enquanto “Mais perto” aguarda a localização. Em
+   `src/screens/GroceryListScreen/index.js`, proteger respostas atrasadas para que não atualizem listas ou telas já
+   invalidadas. Preservar as regras de cobertura, preço, marcas e as mensagens de falha de localização.
 
-Referência: commit `7b00682` da `feature/MockData`, em particular os serviços e a tela citados, e `tests/grocery-market-suggestions.cjs`. O commit também contém alterações específicas dos dados demonstrativos; revisar e portar somente o que for adequado à `develop`, sem reintroduzir a fixture removida. Os testes de lista, estimativa, inicialização demo e sugestões passaram na branch de demonstração, assim como o bundle Android; a melhora não foi medida nem validada fisicamente no aparelho. Na `develop`, testar equivalência dos resultados, isolamento e falhas de persistência, resposta lenta/falha do Geocoding e atualizações tardias; gerar o bundle e verificar a abertura e as sugestões no Android com histórico volumoso. iOS não foi testado fisicamente.
+Referência: commit `7b00682` da `feature/MockData`, em particular os serviços e a tela citados, e
+`tests/grocery-market-suggestions.cjs`. O commit também contém alterações específicas dos dados demonstrativos; revisar
+e portar somente o que for adequado à `develop`, sem reintroduzir a fixture removida. Os testes de lista, estimativa,
+inicialização demo e sugestões passaram na branch de demonstração, assim como o bundle Android; a melhora não foi medida
+nem validada fisicamente no aparelho. Na `develop`, testar equivalência dos resultados, isolamento e falhas de
+persistência, resposta lenta/falha do Geocoding e atualizações tardias; gerar o bundle e verificar a abertura e as
+sugestões no Android com histórico volumoso. iOS não foi testado fisicamente.
 
 ## Compatibilidade da cor verde — 15 de novembro de 2026, substituída em 27 de novembro
 
-- Bancos locais existentes que guardam a cor antiga `#00DD00` passam a exibi-la como `#168A62`; ao escolher o novo verde, a gravação reutiliza o identificador da cor existente sem substituir dados. Verificados os cenários de banco antigo e cadastro em harness, além dos scripts de versão do banco e sessão de cadastro. Validação física pendente.
+- Bancos locais existentes que guardam a cor antiga `#00DD00` passam a exibi-la como `#168A62`; ao escolher o novo
+  verde, a gravação reutiliza o identificador da cor existente sem substituir dados. Verificados os cenários de banco
+  antigo e cadastro em harness, além dos scripts de versão do banco e sessão de cadastro. Validação física pendente.
 
 ## Valor do saldo em estoque — 13 de novembro de 2026
 
-- O detalhe do produto mostra “Preço do lote” calculado pelo saldo atual e pelo preço unitário da compra. Os controles de quantidade atualizam esse valor sem alterar o histórico da compra. Validação física pendente.
+- O detalhe do produto mostra “Preço do lote” calculado pelo saldo atual e pelo preço unitário da compra. Os controles
+  de quantidade atualizam esse valor sem alterar o histórico da compra. Validação física pendente.
 
 ## Abertura de notificações — 13 de novembro de 2026
 
-- Ao tocar em uma notificação do sistema, o aplicativo abre a seção atual de Notificações na Home e apresenta os detalhes. O usuário validou o fluxo no aparelho. As versões independentes antigas de Perfil e Notificações e a rota antiga foram removidas.
+- Ao tocar em uma notificação do sistema, o aplicativo abre a seção atual de Notificações na Home e apresenta os
+  detalhes. O usuário validou o fluxo no aparelho. As versões independentes antigas de Perfil e Notificações e a rota
+  antiga foram removidas.
 
 ## Rolagem dos atalhos da Home — 13 de novembro de 2026
 
@@ -116,10 +289,12 @@ Referência: commit `7b00682` da `feature/MockData`, em particular os serviços 
 - Instalado `expo-updates` compatível com o SDK 57. `app.json` agora define `updates.url` usando o ID EAS existente e
   `runtimeVersion` com política `appVersion`; os perfis `development`, `preview` e `production` usam canais próprios em
   `eas.json`.
-- A primeira tentativa de `eas update:configure` parou porque o EAS CLI ainda não estava autenticado. Após a autenticação
+- A primeira tentativa de `eas update:configure` parou porque o EAS CLI ainda não estava autenticado. Após a
+  autenticação
   do usuário em 9 de novembro, o comando concluiu com sucesso.
 - Canais e builds Android criados em 9 de novembro: `production` — build
-  `7924604f-2b71-4bdf-a6dd-ee5d11921c09` ([APK](https://expo.dev/artifacts/eas/xAVNN9wcmqv3uRr4yIpYj75fNEQqEIUdac7qx1BdVys.apk));
+  `7924604f-2b71-4bdf-a6dd-ee5d11921c09`
+  ([APK](https://expo.dev/artifacts/eas/xAVNN9wcmqv3uRr4yIpYj75fNEQqEIUdac7qx1BdVys.apk));
   `development` — build `35978fc7-09c3-4a29-9dbb-003b622adfda`
   ([APK](https://expo.dev/artifacts/eas/HQ7mJ3gtx6nA00ZEEopq_zUpl-Wfhtfa4acGOinIk-I.apk)). As duas compilações
   terminaram com sucesso, distribuição interna e runtime `1.0.0`. Os links expiram em 23 de novembro de 2026.
@@ -133,15 +308,18 @@ Referência: commit `7b00682` da `feature/MockData`, em particular os serviços 
 ## Texto de “Como usar” — 12 de novembro de 2026
 
 - O texto enviado pelo usuário foi aplicado integralmente ao modal em português brasileiro, preservando a redação,
-  inclusive as referências a convites e sincronização compartilhada. O cabeçalho do modal é o único título “Como usar”; o
-  corpo começa em “Despensa” e seus equivalentes. O conteúdo está disponível em português, inglês e espanhol, com títulos
+  inclusive as referências a convites e sincronização compartilhada. O cabeçalho do modal é o único título “Como usar”;
+  o
+  corpo começa em “Despensa” e seus equivalentes. O conteúdo está disponível em português, inglês e espanhol, com
+  títulos
   e listas formatados. A versão do app aparece sem o prefixo “Beta”.
 
 ## Política de Privacidade e Termos — 12 de novembro de 2026
 
 - Os antigos modais de Política de Privacidade e Termos de Uso foram consolidados em um único documento, disponível em
   português, inglês e espanhol tanto em Configurações quanto no cadastro. A redação em português foi aplicada conforme
-  enviada pelo usuário. O texto afirma que as senhas são criptografadas, mas a implementação local as armazena como hash.
+  enviada pelo usuário. O texto afirma que as senhas são criptografadas, mas a implementação local as armazena como
+  hash.
   Também afirma que os dados locais são acessíveis apenas aos alunos, enquanto o app atual armazena os dados no aparelho
   do usuário sem um canal de acesso da equipe. Esses pontos precisam ser revisados antes da divulgação aos usuários.
 - O título do modal usa “Políticas de Privacidade e Termos de Uso”, com traduções correspondentes. No cadastro, a frase
@@ -192,7 +370,8 @@ Referência: commit `7b00682` da `feature/MockData`, em particular os serviços 
 ## Cancelar edição na revisão de compra — 6 de novembro de 2026
 
 - O editor compartilhado de produto da revisão tem X vermelho padrão para cancelar e restaurar os campos anteriores,
-  tanto no checkout da lista quanto na importação direta. Testes automatizados e bundle Android passaram; falta validação
+  tanto no checkout da lista quanto na importação direta. Testes automatizados e bundle Android passaram; falta
+  validação
   física no Android, iOS não testado.
 
 ## Etapas da revisão fiscal — 6 de novembro de 2026
@@ -584,7 +763,8 @@ situação vigente, use primeiro o resumo abaixo e depois os registros datados m
 ## Revisão de traduções — 11 de outubro de 2026
 
 - **Feature Configurações finalizada por confirmação do usuário.** Inclui português/inglês/espanhol, fonte de 90% a
-  110%, Salvar/Cancelar reutilizados, controle de notificações pelo sistema, Sobre (versão sem prefixo “Beta”, equipe em ordem
+  110%, Salvar/Cancelar reutilizados, controle de notificações pelo sistema, Sobre (versão sem prefixo “Beta”, equipe em
+  ordem
   alfabética e GitHub), modais de Guia/Política/Termos e saída da conta com confirmação. Título fixo segue as demais
   abas; conteúdo rola abaixo.
 - O usuário confirmou a validação inicial das traduções no front e encerrou a feature após as três correções adicionais
@@ -920,7 +1100,8 @@ todos os IDs antes de alterar a lista da sessão.
   escolhido mesmo antes da inclusão dos primeiros itens. Nas configurações, a ação “Remover CEP da lista” limpa a
   localização e recalcula a estimativa sem filtro. Ao concluir a lista, o CEP da lista segue para `purchases.location`;
   o histórico de listas mostra o CEP, `estimated_price` preservado e a data efetiva lida de `purchases.purchase_date`.
-- Histórico antigo: a fixture `groceryEstimateDemoData` usava mercados da zona sul de São Paulo para validar estimativas.
+- Histórico antigo: a fixture `groceryEstimateDemoData` usava mercados da zona sul de São Paulo para validar
+  estimativas.
   O módulo gerador foi removido em 9 de novembro de 2026.
 - A validação anterior das sugestões no Android usou dados demonstrativos locais. Em 9 de outubro, o usuário confirmou
   como validado o fluxo Android atual de endereço da despensa, nomes de mercados e estimativas na tela; não solicitou

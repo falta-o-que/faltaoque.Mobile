@@ -1,10 +1,11 @@
 import {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, AppState, Modal} from 'react-native';
+import {AppState, Modal} from 'react-native';
 import * as Network from 'expo-network';
 import {useAppPreferences} from '../../contexts/AppPreferencesContext';
-import {checkConnection, getConnectionState, reportConnectionFailure, subscribeConnection} from '../../services/connectivityService';
-import {Body, Content, Description, Mark, Screen, Title} from './styles';
-import {RetryButton, RetryText} from '../PantryLoadError/styles';
+import {
+    checkConnection, getConnectionState, reportConnectionFailure, subscribeConnection
+} from '../../services/connectivityService';
+import {Body, Content, Description, Mark, RetryButton, RetryText, Screen, Title} from './styles';
 
 const messages = {
     'pt-BR': ['Vamos reconectar?', 'Não foi possível conectar ao aplicativo. Confira sua internet e tente novamente.', 'Verificando conexão…', 'Se estava salvando uma alteração, confira o resultado antes de repetir.'],
@@ -23,13 +24,14 @@ export default function ConnectionGate({children}) {
         setConnection(getConnectionState());
         const apply = state => {
             if (!mounted) return;
-            if (state.isConnected === false || state.isInternetReachable === false) reportConnectionFailure();
-            else checkConnection();
+            if (state.isConnected === false || state.isInternetReachable === false) reportConnectionFailure(); else checkConnection();
         };
         const version = networkVersion.current;
         Network.getNetworkStateAsync().then(state => {
             if (version === networkVersion.current) apply(state);
-        }).catch(() => { if (mounted) checkConnection(); });
+        }).catch(() => {
+            if (mounted) checkConnection();
+        });
         const network = Network.addNetworkStateListener(state => {
             networkVersion.current++;
             apply(state);
@@ -39,10 +41,17 @@ export default function ConnectionGate({children}) {
                 const version = ++networkVersion.current;
                 Network.getNetworkStateAsync().then(result => {
                     if (version === networkVersion.current) apply(result);
-                }).catch(() => { if (mounted) checkConnection(); });
+                }).catch(() => {
+                    if (mounted) checkConnection();
+                });
             }
         });
-        return () => { mounted = false; unsubscribe(); network.remove(); resume.remove(); };
+        return () => {
+            mounted = false;
+            unsubscribe();
+            network.remove();
+            resume.remove();
+        };
     }, []);
     return (<>
         <Body accessibilityElementsHidden={connection.blocked}
@@ -50,7 +59,8 @@ export default function ConnectionGate({children}) {
             {children}
         </Body>
         <Modal visible={connection.blocked} animationType="fade" presentationStyle="fullScreen"
-               statusBarTranslucent onRequestClose={() => {}}>
+               statusBarTranslucent onRequestClose={() => {
+        }}>
             <Screen edges={['top', 'bottom', 'left', 'right']}>
                 <Content showsVerticalScrollIndicator={false}>
                     <Mark accessible={false}>!</Mark>
@@ -59,7 +69,6 @@ export default function ConnectionGate({children}) {
                     <RetryButton accessibilityRole="button" disabled={connection.checking}
                                  accessibilityState={{disabled: connection.checking, busy: connection.checking}}
                                  onPress={checkConnection}>
-                        {connection.checking ? <ActivityIndicator color="#FFFFFF"/> : null}
                         <RetryText>{connection.checking ? checking : t('common.retry')}</RetryText>
                     </RetryButton>
                     <Description>{caution}</Description>
