@@ -1,3 +1,4 @@
+import {getConnectionState, subscribeConnection} from '../../services/connectivityService';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import * as Notifications from 'expo-notifications';
 import {useFocusEffect} from '@react-navigation/native';
@@ -28,6 +29,9 @@ import {
     Greeting,
     GreetingRow,
     GreetingText,
+    ErrorPanel,
+    ErrorSymbol,
+    ErrorHint,
     LoadError,
     RetryButton,
     RetryText,
@@ -140,6 +144,16 @@ export function HomeScreen({navigation, route}) {
         setPantriesRefreshing(false);
         loadPantries();
 
+        let wasBlocked = getConnectionState().blocked;
+        const unsubscribeConnection = subscribeConnection(({blocked}) => {
+            if (wasBlocked && !blocked) {
+                pantriesLoadVersion.current++;
+                pantriesLoadInFlight.current = null;
+                loadPantries({refresh: true});
+            }
+            wasBlocked = blocked;
+        });
+
         syncDeviceNotifications(account?.id, shouldRequestNotificationPermission ? {requestPermission: true} : undefined)
             .then(({unreadCount}) => {
                 if (isMounted) setUnreadNotificationCount(unreadCount);
@@ -153,6 +167,7 @@ export function HomeScreen({navigation, route}) {
 
         return () => {
             isMounted = false;
+            unsubscribeConnection();
             pantriesFocused.current = false;
             pantriesLoadVersion.current += 1;
             pantriesLoadInFlight.current = null;
@@ -321,17 +336,19 @@ export function HomeScreen({navigation, route}) {
                 />}>
                     <PantryTitle>{t('home.pantries')}</PantryTitle>
                     {pantriesLoading ? <ActivityIndicator accessibilityLabel={t('common.loading')}/> : null}
-                    {!pantriesLoading && pantriesError ? (<>
+                    {!pantriesLoading && pantriesError ? (<ErrorPanel>
+                        <ErrorSymbol>!</ErrorSymbol>
                         <LoadError accessibilityLiveRegion="polite"
                                    accessibilityRole="alert">{pantriesError}</LoadError>
+                        <ErrorHint>{t('pantries.errorHint')}</ErrorHint>
                         <RetryButton accessibilityRole="button"
                                      onPress={() => loadPantries()}>
                             <RetryText>{t('common.retry')}</RetryText>
                         </RetryButton>
-                    </>) : null}
+                    </ErrorPanel>) : null}
                     {!pantriesLoading && pantries.length === 0 && !pantriesError ? (
                         <EmptyText>{t('home.noPantries')}</EmptyText>) : null}
-                    {!pantriesLoading && pantries.length > 0 ? pantries.map((pantry) => (<PantryCard
+                    {!pantriesLoading && !pantriesError && pantries.length > 0 ? pantries.map((pantry) => (<PantryCard
                         key={pantry.id}
                         color={pantry.color}
                         name={pantry.name}

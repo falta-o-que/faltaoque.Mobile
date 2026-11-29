@@ -1,5 +1,10 @@
 # Visão do projeto
 
+## Retomada mais recente — 28 de novembro de 2026
+
+Cadastro/login e despensas já usam a API, com sessão no SecureStore. Listas, compras, produtos e Dashboard continuam locais durante a integração gradual. O usuário confirmou HTTPS e cascata na exclusão de despensas e determinou conexão obrigatória para todo o app, inclusive funções ainda locais. O bloqueio global foi implementado e depende de uma nova build com `expo-network` e validação no Android. Para o ponto de parada, arquivos sem commit, testes e próxima verificação, começar pela seção “Ponto de retomada consolidado” de `current-state.md`. As descrições anteriores abaixo são históricas quando divergirem desta atualização.
+
+
 Última revisão: 10 de outubro de 2026. Este arquivo resume o produto e aponta para as fontes mantidas no repositório; a implementação está em `current-state.md`, decisões confirmadas em `decisions.md` e requisitos detalhados nos SDDs de `../specs/`.
 
 ## Produto

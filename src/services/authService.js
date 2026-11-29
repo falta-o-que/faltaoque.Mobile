@@ -1,3 +1,4 @@
+import {fetchWithConnectivity, reportConnectionFailure} from './connectivityService';
 import {clearSession, getSession, saveSession} from '../repositories/sessionRepository';
 
 function normalizeAvatarColor(value) {
@@ -10,9 +11,9 @@ function apiUrl() {
     return url;
 }
 
-async function request(path, {method = 'GET', body, token} = {}) {
-    const response = await fetch(`${apiUrl()}${path}`, {
-        method,
+async function performRequest(path, {method = 'GET', body, token, signal} = {}) {
+    const response = await fetchWithConnectivity(`${apiUrl()}${path}`, {
+        method, signal,
         headers: {'Accept': 'application/json', ...(body ? {'Content-Type': 'application/json'} : {}),
             ...(token ? {Authorization: `Bearer ${token}`} : {})},
         ...(body ? {body: JSON.stringify(body)} : {}),
@@ -23,6 +24,23 @@ async function request(path, {method = 'GET', body, token} = {}) {
         throw error;
     }
     return response.json();
+}
+
+async function request(path, options) {
+    const controller = new AbortController();
+    let timer;
+    try {
+        return await Promise.race([
+            performRequest(path, {...options, signal: controller.signal}),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                    reportConnectionFailure();
+                    controller.abort();
+                    reject(new Error('API_REQUEST_TIMEOUT'));
+                }, 15000);
+            }),
+        ]);
+    } finally { clearTimeout(timer); }
 }
 
 function validUser(user) {

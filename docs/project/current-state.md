@@ -1,5 +1,30 @@
 # Estado atual
 
+## Ponto de retomada consolidado — 28 de novembro de 2026
+
+- Branch atual: `feature/DespensaPage`. Último commit observado: `12574c8` (`feat: implement session expiration checks and invalidate sessions on 401 responses`). O restante desta conversa está na árvore de trabalho, incluindo arquivos novos não rastreados; não foi solicitado commit/push. Preservar essas alterações ao retomar.
+- Já integrado: cadastro/login e CRUD de despensas pela API; sessão segura; banco local no esquema 13 com cache técnico de despensas remotas. Listas, compras, produtos e Dashboard ainda dependem dos dados locais. Compartilhamento e edição de perfil continuam sem integração concluída.
+- Decisões vigentes: HTTPS e cascata confirmados pelo usuário; sem modo offline; bloquear o app inteiro ao perder conexão, inclusive as funcionalidades locais. Manter sessão/dados e não repetir gravações automaticamente. 403 preserva sessão; expiração ou 401 encerram a sessão com aviso. Os registros históricos abaixo não reabrem essas decisões.
+- Mudanças ainda sem commit: painel de erro compartilhado de Home/Despensas, exclamação ajustada e conferida por captura ADB, ocultação dos cards em erro e bloqueio global de conexão. Principais arquivos novos: `src/components/PantryLoadError/styles.js`, `src/components/ConnectionGate/index.js`, `src/components/ConnectionGate/styles.js`, `src/services/connectivityService.js` e `tests/connectivity.cjs`. O bloqueio preserva telas e formulários montados; reconexão consulta somente `GET /colors` e atualiza as listagens sem repetir gravações.
+- Próximo passo concreto: o usuário precisa gerar/instalar nova build de desenvolvimento Android para incluir `expo-network ~57.0.3`. Não basta OTA para adicionar o módulo nativo. O agente não gerou build nem bundle. Validar desconexão na Home, em outra aba e com modal aberto; tentativa de requisição após perder conexão; botão voltar sem contornar o bloqueio; Tentar novamente e retorno da rede; preservação de sessão/dados; sessão vencida durante o bloqueio; conferir o resultado de uma gravação interrompida antes de repetir. O bloqueio global ainda não foi validado fisicamente; iOS não testado fisicamente.
+- Pendência independente: confirmar uma rota acessível a USER para consultar o próprio usuário na restauração. `GET /users/{id}` era restrito a ADMIN no código recebido; o mobile agora preserva o token em 403, mas isso não resolve a autorização da rota.
+- Verificação desta etapa: passaram `connectivity.cjs`, `auth-session-restore.cjs`, `secure-session.cjs`, `registration-session.cjs`, `pantry-api.cjs`, `pantry-remote-service.cjs`, `pantry-remote-cache.cjs`, `pantry-loading-state.cjs`, `pantry-pull-to-refresh.cjs`, `create-pantry-submit-lock.cjs`, `font-startup.cjs`, `checkout-errors-localization.cjs` e `notification-session.cjs`, todos em `tests/`. Não foi uma execução da suíte completa; falhas históricas não foram reavaliadas nesta etapa.
+- Configuração local: manter `EXPO_PUBLIC_API_URL` apontando para HTTPS e a chave do Maps somente no ambiente local. Não copiar segredos para documentação ou commits. Navbar e ícones continuam áreas humanas protegidas.
+
+## Bloqueio global de conexão — 28 de novembro de 2026
+
+- Implementado ConnectionGate em toda a aplicação, inclusive autenticação e funcionalidades locais. A tela bloqueia interação e retorno pelo botão voltar, preservando os componentes, sessão e dados. Rede desconectada, falhas de transporte, timeout e respostas 5xx da API acionam o bloqueio; 401/403 e erros de validação continuam nos respectivos fluxos. Alertas de erro comuns não sobrepõem o bloqueio.
+- Tentar novamente consulta GET /colors sem credenciais ou gravações; mudanças de rede e retorno ao primeiro plano iniciam uma nova verificação. Respostas antigas não liberam o app após uma falha mais recente. Ao recuperar, Home/Despensas fazem nova leitura e a restauração com erro transitório pode tentar novamente. Nenhuma gravação é repetida automaticamente; a tela orienta conferir uma alteração antes de repeti-la.
+- Cards são ocultados durante erro de carregamento, mas os dados/cache são preservados. O registro anterior de manter cards visíveis após falha de atualização fica substituído por esta decisão.
+- Adicionado expo-network ~57.0.3 com npx expo install após consulta da documentação do SDK 57. Uma nova build de desenvolvimento é necessária para incluir o módulo nativo; não foi gerado bundle/build nem feita validação física deste fluxo. Android precisa validar perda e recuperação da rede dentro e fora de modais, falha durante gravação e sessão expirada durante o bloqueio; iOS não testado fisicamente.
+- Passaram os testes de conectividade (rede, retry, timeout, concorrência e limpeza), restauração, sessão segura, cadastro/login, API/cache/serviço de despensas, carregamento, atualização com recuperação, trava de criação, fontes, localização de erros de checkout e sessão de notificações.
+
+
+## Estado de erro das despensas — 28 de novembro de 2026
+
+- Home e Despensas usam um painel de erro centralizado com símbolo de atenção, título, orientação de conexão traduzida e botão verde de nova tentativa. Estilos compartilhados preservam o tema, a escala de fonte e a rolagem existente. Testes de carregamento e atualização passaram; o alinhamento do símbolo foi ajustado 2 px para baixo e conferido por captura ADB no Android a pedido do usuário. Não foi gerado bundle; iOS não testado fisicamente.
+
+
 ## Sessão durante o uso e HTTPS — 28 de novembro de 2026
 
 - Implementada verificação da validade da sessão a cada 30 segundos na área autenticada, ao voltar ao primeiro plano e antes das requisições de despensa. Uma expiração ou resposta 401 encerra a sessão, limpa a sessão das notificações e retorna ao login com o aviso existente. Respostas 403 e falhas de rede não removem a sessão; a restauração também preserva o token em 403. A rota de consulta ao próprio usuário ainda precisa ser resolvida no backend para permitir a restauração de contas USER.

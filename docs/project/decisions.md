@@ -1,5 +1,12 @@
 # Decisões do projeto
 
+## 2026-11-28 — Aplicativo bloqueado sem conexão
+
+Por solicitação do usuário, todo o aplicativo fica bloqueado quando o aparelho perde conexão ou as requisições da API falham por transporte, timeout ou indisponibilidade do servidor. Isso inclui as funcionalidades que ainda usam dados locais, pois serão integradas ao backend. Não existe modo offline para uso nesta etapa.
+
+O bloqueio preserva sessão, dados e componentes montados, oferece Tentar novamente e verifica novamente em mudanças da rede e retorno ao primeiro plano. A confirmação de conectividade usa somente consulta pública de leitura; nunca repete automaticamente criação, edição ou exclusão. Respostas de autenticação, permissão ou validação não são tratadas como ausência de conexão. Cards de despensas ficam ocultos enquanto houver erro de carregamento, sem apagar o cache.
+
+
 ## 2026-11-28 — Sessão durante o uso, HTTPS e cascata
 
 O usuário confirmou que a API já usa HTTPS e que atualizou a URL no ambiente local. Autorizou remover a dependência e a configuração usadas exclusivamente para liberar HTTP. A remoção da configuração nativa exige nova build para alcançar instalações existentes.

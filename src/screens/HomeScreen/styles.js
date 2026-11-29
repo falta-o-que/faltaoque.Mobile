@@ -130,23 +130,4 @@ export const EmptyText = styled.Text`
     text-align: center;
 `;
 
-export const LoadError = styled.Text`
-    margin-top: 16px;
-    color: ${({theme}) => theme.colors.danger[600]};
-    font-family: ${({theme}) => theme.fonts.families.inter.regular};
-    font-size: ${({theme}) => 16 * theme.fonts.scale}px;
-`;
-
-export const RetryButton = styled.TouchableOpacity.attrs({activeOpacity: 0.7})`
-    align-self: flex-start;
-    margin-top: 8px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background-color: ${({theme}) => theme.colors.white[200]};
-`;
-
-export const RetryText = styled.Text`
-    color: ${({theme}) => theme.colors.black.Black};
-    font-family: ${({theme}) => theme.fonts.families.inter.medium};
-    font-size: ${({theme}) => 13 * theme.fonts.scale}px;
-`;
+export {ErrorPanel, ErrorSymbol, ErrorHint, LoadError, RetryButton, RetryText} from '../../components/PantryLoadError/styles';

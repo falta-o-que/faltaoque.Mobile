@@ -69,6 +69,7 @@ function createHarness() {
             onAppState = listener;
             return {remove() { removed = true; }};
         }}},
+        '../services/connectivityService': {getConnectionState: () => ({blocked: false}), subscribeConnection: () => () => {}},
         '../repositories/sessionRepository': {
             subscribeSessionInvalidation: listener => { invalidate = listener; return () => {}; },
             checkSessionExpiration: async () => { expirationChecks++; },

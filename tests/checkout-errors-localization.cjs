@@ -16,6 +16,7 @@ async function main() {
     });
     const errorModule = {exports: {}};
     new Function('require', 'module', 'exports', code)((name) => {
+        if (name === '../services/connectivityService') return {getConnectionState: () => ({blocked: false})};
         if (name === 'react-native') return {
             Alert: {
                 alert() {

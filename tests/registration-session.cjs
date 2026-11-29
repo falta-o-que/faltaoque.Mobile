@@ -14,6 +14,7 @@ const backendDate = new Date(expiryDate.getTime() - 3 * 60 * 60 * 1000);
 const pad = n => String(n).padStart(2, '0');
 let expiry = `${pad(backendDate.getUTCDate())}/${pad(backendDate.getUTCMonth() + 1)}/${backendDate.getUTCFullYear()} ${pad(backendDate.getUTCHours())}:${pad(backendDate.getUTCMinutes())}:${pad(backendDate.getUTCSeconds())}`;
 const deps = {
+    './connectivityService': {fetchWithConnectivity: (...args) => fetch(...args), reportConnectionFailure() {}},
     '../repositories/sessionRepository': {
         getSession: async () => session, saveSession: async s => {
             if (failSave) throw Error('write');

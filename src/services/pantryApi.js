@@ -1,3 +1,4 @@
+import {fetchWithConnectivity, reportConnectionFailure} from './connectivityService';
 import {getSession, invalidateSession} from '../repositories/sessionRepository';
 
 const API_REQUEST_TIMEOUT_MS = 15000;
@@ -29,6 +30,7 @@ async function request(path, {accountId, body, method = 'GET'} = {}) {
     let timeoutId;
     const timeout = new Promise((_, reject) => {
         timeoutId = setTimeout(() => {
+            reportConnectionFailure();
             reject(new Error('API_REQUEST_TIMEOUT'));
             controller.abort();
         }, API_REQUEST_TIMEOUT_MS);
@@ -36,7 +38,7 @@ async function request(path, {accountId, body, method = 'GET'} = {}) {
 
     try {
         const response = await Promise.race([
-            fetch(`${apiUrl()}${path}`, {
+            fetchWithConnectivity(`${apiUrl()}${path}`, {
                 method,
                 headers: {
                     Accept: 'application/json',

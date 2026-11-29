@@ -1,3 +1,4 @@
+import {getConnectionState} from '../services/connectivityService';
 import {Alert} from 'react-native';
 import {translate} from '../localization';
 import {USER_ERROR_KEYS} from '../localization/catalogs/errors';
@@ -18,5 +19,6 @@ export function getUserErrorMessage(error, fallback, t = portuguese) {
 }
 
 export function showUserErrorAlert(error, {title, fallback, dismissText, t = portuguese} = {}) {
+    if (getConnectionState().blocked) return;
     Alert.alert(title ?? t('errors.title'), getUserErrorMessage(error, fallback, t), [{text: dismissText ?? t('common.ok')},]);
 }

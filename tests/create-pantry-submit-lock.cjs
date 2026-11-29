@@ -70,6 +70,7 @@ function createHarness(onCreate) {
         '../FormField': defaultComponent('FormField'),
         '../ModalActionButton': defaultComponent('ModalActionButton'),
         '../PlaceSearchField': defaultComponent('PlaceSearchField'),
+        '../../services/connectivityService': {getConnectionState: () => ({blocked: false}), subscribeConnection: () => () => {}},
         './styles': components,
     };
     const {code} = transformSync(fs.readFileSync('src/components/CreatePantryModal/index.js', 'utf8'), {

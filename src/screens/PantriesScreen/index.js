@@ -1,3 +1,4 @@
+import {getConnectionState, subscribeConnection} from '../../services/connectivityService';
 import {useCallback, useRef, useState} from 'react';
 import {ActivityIndicator, Alert, RefreshControl} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -21,6 +22,9 @@ import {
     EmptyText,
     GradientBackground,
     Header,
+    ErrorPanel,
+    ErrorSymbol,
+    ErrorHint,
     LoadError,
     PantryList,
     PantrySection,
@@ -111,7 +115,18 @@ export default function PantriesScreen({navigation}) {
         setPantriesRefreshing(false);
         loadPantries();
 
+        let wasBlocked = getConnectionState().blocked;
+        const unsubscribeConnection = subscribeConnection(({blocked}) => {
+            if (wasBlocked && !blocked) {
+                pantriesLoadVersion.current++;
+                pantriesLoadInFlight.current = null;
+                loadPantries({refresh: true});
+            }
+            wasBlocked = blocked;
+        });
+
         return () => {
+            unsubscribeConnection();
             pantriesFocused.current = false;
             pantriesLoadVersion.current += 1;
             pantriesLoadInFlight.current = null;
@@ -227,17 +242,19 @@ export default function PantriesScreen({navigation}) {
                     onRefresh={handleRefreshPantries}
                 />}>
                     {pantriesLoading ? <ActivityIndicator accessibilityLabel={t('common.loading')}/> : null}
-                    {!pantriesLoading && pantriesError ? (<>
+                    {!pantriesLoading && pantriesError ? (<ErrorPanel>
+                        <ErrorSymbol>!</ErrorSymbol>
                         <LoadError accessibilityLiveRegion="polite"
                                    accessibilityRole="alert">{pantriesError}</LoadError>
+                        <ErrorHint>{t('pantries.errorHint')}</ErrorHint>
                         <RetryButton accessibilityRole="button" onPress={() => loadPantries()}>
                             <RetryText>{t('pantries.retry')}</RetryText>
                         </RetryButton>
-                    </>) : null}
+                    </ErrorPanel>) : null}
                     {!pantriesLoading && filteredPantries.length === 0 && !pantriesError ? (<EmptyText>
                         {pantries.length === 0 ? t('shopping.noPantries') : t('pantries.noneFound')}
                     </EmptyText>) : null}
-                    {!pantriesLoading && filteredPantries.length > 0 ? (<>
+                    {!pantriesLoading && !pantriesError && filteredPantries.length > 0 ? (<>
                     {filteredPantries.map((pantry) => (<PantryCard
                         key={pantry.id}
                         color={pantry.color}

@@ -1,3 +1,4 @@
+import {getConnectionState, subscribeConnection} from '../services/connectivityService';
 import {createContext, useCallback, useContext, useEffect, useMemo, useState} from 'react';
 import {AppState} from 'react-native';
 
@@ -69,6 +70,14 @@ export function AuthProvider({children}) {
         setIsRestoringSession(true);
         setRestoreAttempt((attempt) => attempt + 1);
     }, []);
+
+    useEffect(() => {
+        let wasBlocked = getConnectionState().blocked;
+        return subscribeConnection(({blocked}) => {
+            if (wasBlocked && !blocked && sessionRestoreError) retrySessionRestore();
+            wasBlocked = blocked;
+        });
+    }, [sessionRestoreError, retrySessionRestore]);
 
     const value = useMemo(() => ({
         account, isRestoringSession, retrySessionRestore, sessionRestoreError, sessionExpired,

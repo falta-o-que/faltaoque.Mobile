@@ -16,6 +16,7 @@ function renderHarness(file) {
     const slots = [];
     const pending = [];
     const alerts = [];
+    let connectionListener, blocked = false;
     let cursor = 0, focusEffect = null, focusCallback = null, cleanup = null;
     const node = (type, props) => ({type, props: props || {}});
     const components = new Proxy({}, {get: (_, key) => key === '__esModule' ? false : String(key)});
@@ -76,6 +77,7 @@ function renderHarness(file) {
             listNotifications: async () => [],
         },
         '../../utils/userErrors': {showUserErrorAlert() {}},
+        '../../services/connectivityService': {getConnectionState: () => ({blocked}), subscribeConnection: listener => {connectionListener = listener; return () => {connectionListener = null;};}},
         './styles': components,
     };
     const {code} = transformSync(fs.readFileSync(file, 'utf8'), {
@@ -98,6 +100,7 @@ function renderHarness(file) {
     return {
         alerts,
         pending,
+        connection(value) { blocked = value; connectionListener?.({blocked}); },
         render() {
             cursor = 0;
             return module.exports.default({navigation: {navigate() {}, setParams() {}}, route: {params: {}}});
@@ -150,7 +153,7 @@ async function testRefresh(file) {
     await tick();
     tree = harness.render();
     assert.equal(find(tree, 'PantryList').props.refreshControl.props.refreshing, false);
-    assert.equal(find(tree, 'PantryCard').props.name, 'Existing pantry', `${file}: refresh error must preserve items`);
+    assert.equal(find(tree, 'PantryCard'), null, `${file}: refresh error hides stale items without deleting data`);
     assert.ok(find(tree, 'LoadError'), `${file}: refresh error must use the existing error state`);
 
     find(tree, 'PantryList').props.refreshControl.props.onRefresh();
@@ -163,6 +166,19 @@ async function testRefresh(file) {
     await tick();
     tree = harness.render();
     assert.equal(find(tree, 'PantryCard').props.name, 'Fresh pantry', `${file}: stale result after refocus must be ignored`);
+}
+
+async function testConnectionRecovery(file) {
+    const harness = renderHarness(file);
+    harness.render(); harness.focus();
+    harness.connection(true);
+    harness.connection(false);
+    assert.equal(harness.pending.length, 2, 'recovery starts a fresh read');
+    harness.pending[0].resolve([{id:'old', name:'Old response'}]);
+    await tick();
+    harness.pending[1].resolve([{id:'new', name:'Recovered pantry'}]);
+    await tick();
+    assert.equal(find(harness.render(), 'PantryCard').props.name, 'Recovered pantry');
 }
 
 async function testEmptyState(file) {
@@ -195,7 +211,7 @@ async function testMutationWinsOverPendingList(file) {
     await find(tree, 'CreatePantryModal').props.onCreate({name: 'Created after error', color: '#fff'});
     tree = failedCreateHarness.render();
     assert.ok(find(tree, 'LoadError'), `${file}: create after failed list must keep the incomplete-list warning`);
-    assert.equal(find(tree, 'PantryCard').props.name, 'Created after error');
+    assert.equal(find(tree, 'PantryCard'), null, 'incomplete lists stay hidden until a successful read');
 
     const updateHarness = renderHarness(file);
     updateHarness.render();
@@ -233,6 +249,7 @@ async function testMutationWinsOverPendingList(file) {
     const files = ['src/screens/HomeScreen/index.js', 'src/screens/PantriesScreen/index.js'];
     for (const file of files) {
         await testRefresh(file);
+        await testConnectionRecovery(file);
         await testEmptyState(file);
         await testMutationWinsOverPendingList(file);
     }

@@ -13,6 +13,7 @@ import {ThemeProvider} from 'styled-components/native';
 
 import {AuthProvider, useAuth} from './contexts/AuthContext';
 import {AppPreferencesProvider, useAppPreferences} from './contexts/AppPreferencesContext';
+import ConnectionGate from './components/ConnectionGate';
 import RootNavigator from './navigation/RootNavigator';
 import {createTheme} from './theme';
 
@@ -50,9 +51,11 @@ function AppWithFonts() {
     }
 
     return (<AppTheme useSystemFonts={Boolean(fontsError)}>
-        <AuthProvider>
-            <AppContent/>
-        </AuthProvider>
+        <ConnectionGate>
+            <AuthProvider>
+                <AppContent/>
+            </AuthProvider>
+        </ConnectionGate>
     </AppTheme>);
 }
 
