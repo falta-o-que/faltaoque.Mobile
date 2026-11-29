@@ -1,5 +1,15 @@
 # Decisões do projeto
 
+## 2026-11-29 — Semântica dos indicadores de produto
+
+O usuário confirmou os campos de produto: `is_in_pantry` inicia como `true` e passa a `false` quando `current_quantity` chega a zero; `expiration_date` é a data de validade; `finish_date` é a data em que o saldo chegou a zero; `is_deleted` passa a `true` quando o usuário exclui o produto. Saldo zero não implica exclusão lógica. Essa definição de `finish_date` é do produto e não esclarece, por si só, `purchases.is_finished` ou `purchases.finish_date`. A regra para atualizar/limpar `finish_date` e reativar `is_in_pantry` após repor um produto zerado ainda não foi explicitada nesta confirmação.
+
+
+## 2026-11-29 — Prioridade para compras e produtos
+
+O usuário escolheu avançar para a integração de compras e produtos, visando concluir a parte principal da despensa, e adiou o trabalho na rota privada usada pela restauração de sessão. Essa pendência permanece registrada, mas não deve ser retomada nesta etapa sem novo direcionamento. A análise do contrato recebido está em `../reports/integracao-compras-api-2026-11-29.md`; divergências não alteram automaticamente os requisitos aprovados do mobile.
+
+
 ## 2026-11-28 — Aplicativo bloqueado sem conexão
 
 Por solicitação do usuário, todo o aplicativo fica bloqueado quando o aparelho perde conexão ou as requisições da API falham por transporte, timeout ou indisponibilidade do servidor. Isso inclui as funcionalidades que ainda usam dados locais, pois serão integradas ao backend. Não existe modo offline para uso nesta etapa.

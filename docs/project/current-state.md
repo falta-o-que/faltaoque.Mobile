@@ -1,5 +1,18 @@
 # Estado atual
 
+## Indicadores de produto confirmados — 29 de novembro de 2026
+
+O usuário confirmou os campos de produto: `is_in_pantry` inicia como `true` e passa a `false` quando `current_quantity` chega a zero; `expiration_date` é a data de validade; `finish_date` é a data em que o saldo chegou a zero; `is_deleted` passa a `true` quando o usuário exclui o produto. Saldo zero não implica exclusão lógica. Essa definição de `finish_date` é do produto e não esclarece, por si só, `purchases.is_finished` ou `purchases.finish_date`. A regra para atualizar/limpar `finish_date` e reativar `is_in_pantry` após repor um produto zerado ainda não foi explicitada nesta confirmação.
+
+
+## Início da integração de compras — 29 de novembro de 2026
+
+- O usuário pediu avançar para compras/produtos e deixar a restauração da sessão fora desta etapa. Foi fornecido o ZIP `C:/Users/Miguelz/Downloads/faltaoque.API-test.zip`; comparado com o OpenAPI público e com o fluxo mobile vigente.
+- A análise encontrou bloqueios de contrato: serviços sem autorização por participação na despensa e listagens globais; edição que redefine quantidade comprada e saldo juntos; cálculo de preço aparentemente unitário divergente do modelo anterior; localização remota obrigatória embora mercado seja opcional no app; criação separada de compra/itens sem protocolo transacional e total fiscal; duplicidade de NFC-e global em vez de por despensa.
+- Relatório com evidências por arquivo/método, exemplos e ajustes necessários: `docs/reports/integracao-compras-api-2026-11-29.md`. Não ativada integração de compras/produtos, não alterados fluxos locais e não gravados dados na API. A análise confirma o ZIP, não a implantação de todas essas regras.
+- Próximo passo: confirmar/corrigir esses contratos com a equipe do backend; depois integrar consulta, compra manual e NFC-e preservando saldo, histórico, total fiscal e isolamento. Restauração de perfil permanece adiada por pedido do usuário.
+
+
 ## Validação do bloqueio e botão estável — 29 de novembro de 2026
 
 - O usuário confirmou no Android o bloqueio ao desconectar na Home e com modal aberto, e a recuperação ao reconectar e

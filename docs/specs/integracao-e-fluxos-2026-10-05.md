@@ -369,3 +369,11 @@ O usuário confirmou HTTPS com a URL atualizada no ambiente e a cascata de exclu
 ## Atualização de 28 de novembro — conexão obrigatória
 
 O app inteiro exige conexão, incluindo funcionalidades temporariamente locais. Ao perder a rede ou falhar a comunicação da API por transporte, timeout ou erro 5xx, apresentar uma tela global de bloqueio com Tentar novamente, preservando sessão e dados. Erros de permissão, autenticação e validação não são classificados como falta de conexão. Mudanças de rede e retorno ao primeiro plano verificam novamente a comunicação; respostas antigas não podem sobrepor falhas mais recentes. A recuperação consulta somente um endpoint público de leitura e atualiza as listagens de despensas. Nunca repetir automaticamente uma gravação cujo resultado é incerto. Cards ficam ocultos durante erro de carregamento sem descartar seus dados.
+
+## Atualização de 29 de novembro — contrato de compras recebido
+
+O ZIP faltaoque.API-test e o Swagger foram comparados com os requisitos atuais. A integração de compras/produtos ainda não foi ativada: o contrato recebido não separa alteração de saldo e quantidade comprada, exige localização, calcula totais com price multiplicado por quantity e bloqueia NFC-e globalmente. Também faltam autorização por despensa nos serviços analisados e protocolo confirmado para gravar compra/itens e preservar total fiscal. Evidências e ajustes necessários estão em `../reports/integracao-compras-api-2026-11-29.md`. Essas divergências precisam ser resolvidas antes da substituição dos adaptadores locais e não revogam as decisões existentes. A restauração de perfil foi adiada pelo usuário nesta etapa.
+
+## Atualização de 29 de novembro — indicadores de produto
+
+O usuário confirmou os campos de produto: `is_in_pantry` inicia como `true` e passa a `false` quando `current_quantity` chega a zero; `expiration_date` é a data de validade; `finish_date` é a data em que o saldo chegou a zero; `is_deleted` passa a `true` quando o usuário exclui o produto. Saldo zero não implica exclusão lógica. Essa definição de `finish_date` é do produto e não esclarece, por si só, `purchases.is_finished` ou `purchases.finish_date`. A regra para atualizar/limpar `finish_date` e reativar `is_in_pantry` após repor um produto zerado ainda não foi explicitada nesta confirmação.
