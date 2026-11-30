@@ -56,10 +56,11 @@ export function saveSession(session) {
     });
 }
 
-export function replaceSession(token, session) {
+export function replaceSession(token, session, {preserveAccount = false} = {}) {
     return mutate(async () => {
         const current = await readSession();
         if (!current || current.token !== token || current.account.id !== session.account.id) return null;
+        if (preserveAccount) session = {...session, account: current.account};
         await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), OPTIONS);
         return session;
     });

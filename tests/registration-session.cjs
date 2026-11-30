@@ -136,7 +136,7 @@ const auth = mod.exports;
     session = {token: 'old', account: user, expiration: new Date(0).toISOString()};
     assert.equal(await auth.restoreSession(() => invalidSessionNotices++), null);
     assert.equal(invalidSessionNotices, 2);
-    await assert.rejects(auth.updateProfile({}), /PROFILE_API_UNAVAILABLE/);
+    await assert.rejects(auth.updateProfile({}), /UNAUTHENTICATED/);
     console.log('registration-session tests passed');
 })().catch(error => {
     console.error(error);

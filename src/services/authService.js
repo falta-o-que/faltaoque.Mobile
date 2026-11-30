@@ -140,7 +140,7 @@ export async function refreshSession(accountId) {
             Date.parse(expiration) <= Date.now() || !validUser(result.user) ||
             result.user.id !== session.account.id) throw new Error('INVALID_API_RESPONSE');
         // Commit only if logout or a new login has not replaced this session.
-        return replaceSession(session.token, {...session, token: result.token, expiration});
+        return replaceSession(session.token, {...session, token: result.token, expiration}, {preserveAccount: true});
     })();
     refreshes.set(session.token, pending);
     try { return await pending; }
@@ -177,9 +177,42 @@ export async function restoreSession(onSessionInvalid) {
     return saved ? account : null;
 }
 
-export async function updateProfile() {
-    // The API requires a password on every update; profile integration is a separate flow.
-    throw new Error('PROFILE_API_UNAVAILABLE');
+export async function updateProfile({accountId, name, email, avatarColor, password = ''} = {}) {
+    const session = await refreshSession(accountId);
+    if (!session || session.account.id !== accountId) throw new Error('UNAUTHENTICATED');
+    // Email changes invalidate the JWT in the current backend.
+    if (email?.trim().toLowerCase() !== session.account.email?.trim().toLowerCase()) {
+        throw new Error('PROFILE_EMAIL_CHANGE_UNAVAILABLE');
+    }
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 50 ||
+        typeof password !== 'string' || (password && (password.length < 8 || password.length > 20))) {
+        throw new Error('INVALID_PROFILE');
+    }
+    const colors = await request('/colors');
+    if (!Array.isArray(colors)) throw new Error('COLOR_CATALOG_UNAVAILABLE');
+    const matches = colors.filter(color => Number.isInteger(color?.id) && color.id > 0 &&
+        normalizeAvatarColor(color.hexCode) === normalizeAvatarColor(avatarColor));
+    if (!/^#[0-9a-f]{6}$/i.test(avatarColor) || matches.length !== 1) throw new Error('AVATAR_COLOR_UNAVAILABLE');
+    let user;
+    try {
+        user = await request('/users', {method: 'PUT', token: session.token, body: {
+            name: name.trim(), email: session.account.email, avatar: matches[0].id,
+            ...(password ? {password} : {}),
+        }});
+    } catch (error) {
+        if (error.status === 401) await invalidateSession(session.token);
+        if (error.status === 409) throw new Error('EMAIL_ALREADY_EXISTS');
+        throw error;
+    }
+    if (!validUser(user) || user.id !== accountId || user.email !== session.account.email) {
+        throw new Error('INVALID_API_RESPONSE');
+    }
+    const returnedColors = colors.filter(color => color?.id === user.avatar && /^#[0-9a-f]{6}$/i.test(color.hexCode));
+    if (returnedColors.length !== 1) throw new Error('AVATAR_COLOR_UNAVAILABLE');
+    const account = {id: user.id, name: user.name, email: user.email, avatarColor: returnedColors[0].hexCode.toUpperCase()};
+    const saved = await replaceSession(session.token, {...session, account});
+    if (!saved) throw new Error('UNAUTHENTICATED');
+    return account;
 }
 
 export async function logout() {

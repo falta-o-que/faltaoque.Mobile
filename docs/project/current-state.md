@@ -1,5 +1,20 @@
 # Estado atual
 
+## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
+
+- O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.
+- PUT /users envia o ID de cor resolvido pelo catálogo e omite password quando vazio. A resposta confirmada atualiza a conta ativa e o SecureStore; senha não é persistida. Renovação de JWT preserva os dados mais recentes do perfil. Não há repetição automática de gravações nem alteração da URL do ambiente.
+- Teste real na API local com conta de teste: cadastro 201, edição de nome sem password 200, novo login com a senha original 200 e nome atualizado confirmado; conta de teste excluída com 204. O Swagger ainda marca password como obrigatório, divergindo do comportamento observado. Não testada alteração real de e-mail. Disponibilidade dessas alterações na hospedagem não confirmada.
+- Testes automatizados passaram para omissão/envio de senha, catálogo, persistência, conta divergente, bloqueio de e-mail, 401/403 e resposta atrasada após logout, além dos testes de autenticação, sessão segura, restauração e API de despensas. Sem build/bundle ou validação física Android/iOS nesta etapa. Próxima verificação: nome/cor e senha opcional no aparelho; liberar e-mail somente após conferir a correção do JWT.
+
+
+## Edição de perfil aguardando backend — 30 de novembro de 2026
+
+- Consultado o Swagger local: PUT /users edita o usuário autenticado, mas UserRequest ainda exige password. A tela existente permite manter a senha ao deixar nova senha e confirmação vazias e continua bloqueada para uso remoto.
+- O usuário informou que o backend será alterado para aceitar senha omitida e corrigir a invalidação do JWT após mudança de e-mail. Definições registradas no SDD e em decisions.md; não considerar as correções implementadas ou implantadas.
+- Próximo passo: conferir os contratos corrigidos, incluindo a continuidade da sessão e eventual token substituto; integrar nome, e-mail, cor e senha opcional, atualizar a sessão segura e liberar o atalho Perfil. Nenhum código de edição remota foi implementado nesta etapa.
+
+
 ## Inicialização sem sessão — 30 de novembro de 2026
 
 - Corrigido aviso indevido de sessão encerrada após limpar os dados do app: ausência inicial de sessão abre o login sem disparar aviso de expiração. O aviso continua aplicável quando existe sessão e ela expira ou é rejeitada. Adicionado teste de regressão com armazenamento vazio, sem chamada à API e sem callback de invalidação. Passaram jwt-refresh, registration-session e auth-session-restore; validação física pendente.

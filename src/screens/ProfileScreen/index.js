@@ -41,6 +41,7 @@ export default function ProfileScreen() {
     const [isColorOpen, setIsColorOpen] = useState(false);
     const [errors, setErrors] = useState({});
     const [isSaving, setIsSaving] = useState(false);
+    const saveInFlight = useRef(false);
     const colorChevronProgress = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
@@ -93,6 +94,7 @@ export default function ProfileScreen() {
     };
 
     const handleSave = async () => {
+        if (saveInFlight.current) return;
         const validationErrors = localizedErrors(validateProfile({
             name, email, avatarColor, password, passwordConfirmation
         }));
@@ -100,6 +102,7 @@ export default function ProfileScreen() {
         if (hasValidationErrors(validationErrors) || isSaving) return;
 
         try {
+            saveInFlight.current = true;
             setIsSaving(true);
             await updateProfile({name, email, avatarColor, password});
             setPassword('');
@@ -119,6 +122,7 @@ export default function ProfileScreen() {
                 t,
             });
         } finally {
+            saveInFlight.current = false;
             setIsSaving(false);
         }
     };
@@ -146,6 +150,7 @@ export default function ProfileScreen() {
                         accessibilityLabel={t('auth.login.email')}
                         autoCapitalize="none"
                         autoComplete="email"
+                        editable={false}
                         error={errors.email}
                         keyboardType="email-address"
                         onChangeText={(value) => {

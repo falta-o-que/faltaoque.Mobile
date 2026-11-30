@@ -1,5 +1,18 @@
 # Decisões do projeto
 
+## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
+
+- O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.
+- PUT /users envia o ID de cor resolvido pelo catálogo e omite password quando vazio. A resposta confirmada atualiza a conta ativa e o SecureStore; senha não é persistida. Renovação de JWT preserva os dados mais recentes do perfil. Não há repetição automática de gravações nem alteração da URL do ambiente.
+- Teste real na API local com conta de teste: cadastro 201, edição de nome sem password 200, novo login com a senha original 200 e nome atualizado confirmado; conta de teste excluída com 204. O Swagger ainda marca password como obrigatório, divergindo do comportamento observado. Não testada alteração real de e-mail. Disponibilidade dessas alterações na hospedagem não confirmada.
+- Testes automatizados passaram para omissão/envio de senha, catálogo, persistência, conta divergente, bloqueio de e-mail, 401/403 e resposta atrasada após logout, além dos testes de autenticação, sessão segura, restauração e API de despensas. Sem build/bundle ou validação física Android/iOS nesta etapa. Próxima verificação: nome/cor e senha opcional no aparelho; liberar e-mail somente após conferir a correção do JWT.
+
+
+## 2026-11-30 — Senha opcional e continuidade da sessão na edição de perfil
+
+O usuário informou que a equipe alterará o backend para permitir editar o perfil sem informar senha: omitir password mantém a senha atual; informar nova senha altera a senha, respeitando a validação e confirmação do formulário. Também confirmou que mudar o e-mail atualmente quebra o JWT e que o backend será ajustado para preservar a continuidade da sessão. Ainda não foi confirmado o mecanismo dessa correção nem se haverá retorno de token substituto. São definições acordadas para implementação futura, não correções já disponíveis ou validadas. Conferir o contrato atualizado antes de concluir a integração de PUT /users.
+
+
 ## Restauração e renovação do JWT — 30 de novembro de 2026
 
 - Integrado o contrato consultado em http://10.105.81.88:8080/v3/api-docs: GET /users/me retorna UserResponse e GET /auth/refresh recebe Bearer e retorna TokenResponse. O usuário informou que essas correções ainda não foram publicadas na hospedagem.
