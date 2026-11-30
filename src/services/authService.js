@@ -1,5 +1,8 @@
 import {fetchWithConnectivity, reportConnectionFailure} from './connectivityService';
-import {clearSession, getSession, saveSession} from '../repositories/sessionRepository';
+import {clearSession, getSession, invalidateSession, replaceSession, saveSession} from '../repositories/sessionRepository';
+
+const refreshes = new Map();
+const REFRESH_WINDOW_MS = 5 * 60 * 1000;
 
 function normalizeAvatarColor(value) {
     return typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -114,27 +117,64 @@ export async function register({name, email, avatarColor, password}) {
     }
 }
 
-export async function restoreSession(onSessionInvalid) {
+export async function refreshSession(accountId) {
     const session = await getSession();
     if (!session) return null;
+    if (accountId && session.account.id !== accountId) throw new Error('ACCOUNT_MISMATCH');
     if (Date.parse(session.expiration) <= Date.now()) {
-        await clearSession();
-        onSessionInvalid?.();
+        await invalidateSession(session.token);
+        return null;
+    }
+    if (Date.parse(session.expiration) - Date.now() > REFRESH_WINDOW_MS) return session;
+    if (refreshes.has(session.token)) return refreshes.get(session.token);
+    const pending = (async () => {
+        let result;
+        try {
+            result = await request('/auth/refresh', {token: session.token});
+        } catch (error) {
+            if (error.status === 401) await invalidateSession(session.token);
+            throw error;
+        }
+        const expiration = normalizeExpiration(result?.expiration);
+        if (typeof result?.token !== 'string' || !result.token || !expiration ||
+            Date.parse(expiration) <= Date.now() || !validUser(result.user) ||
+            result.user.id !== session.account.id) throw new Error('INVALID_API_RESPONSE');
+        // Commit only if logout or a new login has not replaced this session.
+        return replaceSession(session.token, {...session, token: result.token, expiration});
+    })();
+    refreshes.set(session.token, pending);
+    try { return await pending; }
+    finally { refreshes.delete(session.token); }
+}
+
+export async function restoreSession(onSessionInvalid) {
+    if (!await getSession()) return null;
+    let session;
+    try {
+        session = await refreshSession();
+    } catch (error) {
+        if (error.status !== 401) throw error;
+        if (!await getSession()) onSessionInvalid?.();
+        return null;
+    }
+    if (!session) {
+        if (!await getSession()) onSessionInvalid?.();
         return null;
     }
     let user;
     try {
-        user = await request(`/users/${encodeURIComponent(session.account.id)}`, {token: session.token});
+        user = await request('/users/me', {token: session.token});
     } catch (error) {
         if (error.status === 401) {
-            await clearSession();
-            onSessionInvalid?.();
+            if (await invalidateSession(session.token)) onSessionInvalid?.();
             return null;
         }
         throw error;
     }
     if (!validUser(user) || user.id !== session.account.id) throw new Error('INVALID_API_RESPONSE');
-    return publicAccount(user);
+    const account = await publicAccount(user);
+    const saved = await replaceSession(session.token, {...session, account});
+    return saved ? account : null;
 }
 
 export async function updateProfile() {

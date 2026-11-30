@@ -41,6 +41,7 @@ function loadPantryApi() {
     });
     const module = {exports: {}};
     new Function('require', 'module', 'exports', code)((name) => {
+        if (name === './authService') return {refreshSession: async () => session};
         if (name === './connectivityService') return {fetchWithConnectivity: (...args) => fetch(...args), reportConnectionFailure() {}};
         if (name === '../repositories/sessionRepository') return {
             getSession: async () => session,

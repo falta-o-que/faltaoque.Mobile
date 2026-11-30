@@ -56,6 +56,15 @@ export function saveSession(session) {
     });
 }
 
+export function replaceSession(token, session) {
+    return mutate(async () => {
+        const current = await readSession();
+        if (!current || current.token !== token || current.account.id !== session.account.id) return null;
+        await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), OPTIONS);
+        return session;
+    });
+}
+
 async function removeSession() {
     await AsyncStorage.removeItem(SESSION_KEY);
     await SecureStore.deleteItemAsync(SESSION_KEY, OPTIONS);

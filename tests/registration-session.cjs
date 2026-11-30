@@ -16,7 +16,17 @@ let expiry = `${pad(backendDate.getUTCDate())}/${pad(backendDate.getUTCMonth() +
 const deps = {
     './connectivityService': {fetchWithConnectivity: (...args) => fetch(...args), reportConnectionFailure() {}},
     '../repositories/sessionRepository': {
-        getSession: async () => session, saveSession: async s => {
+        getSession: async () => session,
+        invalidateSession: async token => {
+            if (session?.token !== token) return false;
+            session = null;
+            return true;
+        },
+        replaceSession: async (token, next) => {
+            if (session?.token !== token) return null;
+            session = next;
+            return next;
+        }, saveSession: async s => {
             if (failSave) throw Error('write');
             session = s;
         }, clearSession: async () => {
@@ -80,6 +90,7 @@ const auth = mod.exports;
     calls = [];
     account = await auth.restoreSession();
     assert.equal(account.id, 'user-1');
+    assert.equal(calls[0].url, 'http://localhost:8080/users/me');
     assert.equal(calls[0].options.headers.Authorization, 'Bearer token');
     colorStatus = 401;
     await assert.rejects(auth.restoreSession(), error => error.status === 401);

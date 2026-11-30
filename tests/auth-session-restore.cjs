@@ -65,7 +65,7 @@ function createHarness() {
     };
     const node = (type, props) => ({type, props: props || {}});
     const module = compile('src/contexts/AuthContext.js', {
-        'react-native': {AppState: {addEventListener: (_event, listener) => {
+        'react-native': {AppState: {currentState: 'active', addEventListener: (_event, listener) => {
             onAppState = listener;
             return {remove() { removed = true; }};
         }}},
@@ -75,6 +75,7 @@ function createHarness() {
             checkSessionExpiration: async () => { expirationChecks++; },
         },
         react, 'react/jsx-runtime': {jsx: node, jsxs: node}, '../services/authService': {
+            refreshSession: async () => { expirationChecks++; },
             restoreSession() {
                 const request = defer();
                 restoreRequests.push(request);

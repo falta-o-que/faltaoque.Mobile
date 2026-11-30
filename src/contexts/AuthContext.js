@@ -5,7 +5,7 @@ import {AppState} from 'react-native';
 import * as authService from '../services/authService';
 import {setNotificationSession} from '../services/notificationService';
 import SessionRestoreError from './SessionRestoreError';
-import {checkSessionExpiration, subscribeSessionInvalidation} from '../repositories/sessionRepository';
+import {subscribeSessionInvalidation} from '../repositories/sessionRepository';
 
 const AuthContext = createContext(null);
 
@@ -25,7 +25,9 @@ export function AuthProvider({children}) {
     useEffect(() => {
         if (!account) return;
         // Storage errors preserve the session; a later check can retry.
-        const check = () => checkSessionExpiration().catch(() => {});
+        const check = () => {
+            if (AppState.currentState === 'active') authService.refreshSession(account.id).catch(() => {});
+        };
         check();
         const timer = setInterval(check, 30000);
         const subscription = AppState.addEventListener('change', (state) => {
@@ -75,9 +77,12 @@ export function AuthProvider({children}) {
         let wasBlocked = getConnectionState().blocked;
         return subscribeConnection(({blocked}) => {
             if (wasBlocked && !blocked && sessionRestoreError) retrySessionRestore();
+            if (wasBlocked && !blocked && account && AppState.currentState === 'active') {
+                authService.refreshSession(account.id).catch(() => {});
+            }
             wasBlocked = blocked;
         });
-    }, [sessionRestoreError, retrySessionRestore]);
+    }, [account, sessionRestoreError, retrySessionRestore]);
 
     const value = useMemo(() => ({
         account, isRestoringSession, retrySessionRestore, sessionRestoreError, sessionExpired,

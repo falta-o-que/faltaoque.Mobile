@@ -1,5 +1,6 @@
 import {fetchWithConnectivity, reportConnectionFailure} from './connectivityService';
 import {getSession, invalidateSession} from '../repositories/sessionRepository';
+import {refreshSession} from './authService';
 
 const API_REQUEST_TIMEOUT_MS = 15000;
 
@@ -21,7 +22,9 @@ async function authenticatedToken(accountId) {
         await invalidateSession(session.token);
         throw new Error('UNAUTHENTICATED');
     }
-    return session.token;
+    const refreshed = await refreshSession(accountId);
+    if (!refreshed) throw new Error('UNAUTHENTICATED');
+    return refreshed.token;
 }
 
 async function request(path, {accountId, body, method = 'GET'} = {}) {
