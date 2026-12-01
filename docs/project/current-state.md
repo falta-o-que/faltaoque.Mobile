@@ -1,5 +1,14 @@
 # Estado atual
 
+## Retomada prioritária em outro chat: alterar o backend da equipe — 1º de dezembro de 2026
+
+- Direcionamento mais recente: o usuário autorizou fazer alterações no backend da equipe e pediu registrar o contexto para continuar em outro chat. **O próximo trabalho é corrigir o backend da equipe recebido no ZIP**, antes de integrar a escrita de compras/produtos no mobile. O handoff anterior da API pessoal abaixo é histórico e não define o alvo desta retomada.
+- Fonte recebida: `C:\Users\49799078814\Downloads\faltaoque.API-develop.zip`. Servidor informado: `http://10.105.80.138:8080/`; OpenAPI acessado em `/v3/api-docs`. Este endereço de rede pode mudar. Se o ZIP não estiver disponível no próximo ambiente, obter novamente o arquivo ou o checkout correspondente da equipe. Não presumir que `../faltaoque.API` seja esse código: ele foi identificado como API pessoal de teste.
+- Revisão concluída em `../reports/backend-equipe-develop-2026-12-01.md`: verificar participação na despensa ao criar/mover compra; gravar compra e itens numa transação; preservar total exato e total fiscal; verificar duplicidade NFC-e por despensa; tratar reposição e concorrência do estoque. O ZIP já possui consultas por participação/despensa, campos separados de quantidade/saldo e criação com localização opcional. Esquema implantado e identidade entre ZIP e servidor ainda não foram comprovados.
+- No próximo chat: localizar/preparar um checkout separado e identificado do código da equipe, conferir suas instruções e alterações existentes, então implementar os ajustes com o banco atual e testes comportamentais. Não portar cegamente o backend pessoal. A autorização atual cobre alterações de código nesse backend, sem autorizar mudanças no esquema, implantação ou commit/push.
+- Compras/produtos/listas/Dashboard do mobile continuam locais. A URL do app não foi alterada. Nenhuma implementação foi feita no backend da equipe nesta revisão; apenas leitura do ZIP/Swagger e documentação. Não houve testes de execução, build, gravações na API ou validação física Android/iOS. Próxima validação após os ajustes: duas contas para isolamento, falha intermediária com rollback, três unidades por R$ 10, mercado ausente, NFC-e repetida na mesma/outra despensa e reposição de saldo zerado.
+- Permanecem: nenhum ajuste de tabelas/colunas/índices/constraints/migrations; compilação/build com o usuário; sem testes via ADB; preservar Navbar e ícones. Mudanças documentais desta conversa ficam sem commit/push até pedido explícito atual de sincronização. Não transportar segredos.
+
 ## Handoff para outra máquina — 1º de dezembro de 2026
 
 ### Ambientes e restrições vigentes
@@ -33,6 +42,13 @@
 - Dez testes específicos passaram (compra manual, acesso, validação, persistência/rollback em H2 e regressão de soma de totais com saldo reduzido/zerado). Sem verificação separada de compilação/build, HTTP/MySQL ou teste físico Android/iOS. Sem commit/push.
 - Próximo passo: integrar consulta e compra manual no mobile, definindo o consumo dos dados remotos por listas/Dashboard ainda locais. As pendências de edição/saldo e preservação do total fiscal permanecem; a integração mobile ainda não foi ativada. Esta entrada substitui a convenção unitária registrada nas etapas anteriores.
 
+
+## Retomada com o backend da equipe — 1º de dezembro de 2026
+
+- O usuário direcionou a integração para o backend da equipe, deixando o backend próprio fora desta etapa. Recebidos o endereço `http://10.105.80.138:8080/` e o ZIP `faltaoque.API-develop.zip`; consultado o OpenAPI sem mudar a URL do app.
+- Revisão estática confirma consultas por participação e despensa, saldo separado e criação com localização opcional. Persistem criação/mudança de despensa sem verificar participação no destino, gravação separada de compra/itens, preço unitário de duas casas sem representação de total exato, duplicidade fiscal global e reposição sem reativar indicadores. Detalhes em `../reports/backend-equipe-develop-2026-12-01.md`.
+- Compras/produtos continuam locais. Próximo passo: alinhar esses contratos com a equipe antes de ativar escrita remota e definir a coexistência com listas/Dashboard locais. As rotas criadas no backend próprio não representam funcionalidades deste servidor.
+- Sem alterações em código de execução, gravações remotas, testes comportamentais, build ou validação física Android/iOS nesta revisão. ZIP e Swagger não comprovam o esquema implantado.
 
 ## Backend local sem alterações de esquema — 1º de dezembro de 2026
 

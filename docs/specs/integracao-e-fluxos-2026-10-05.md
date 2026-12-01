@@ -1,5 +1,9 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Próxima implementação: backend da equipe — 1º de dezembro de 2026
+
+O usuário autorizou corrigir o backend recebido em `faltaoque.API-develop.zip` e retomar em outro chat. O servidor informado é `http://10.105.80.138:8080/`. Os registros abaixo sobre a API pessoal não comprovam implementações nesse backend. Antes de ativar a escrita remota no mobile, corrigir autorização de criação/mudança de despensa, gravação conjunta transacional, total exato sem perda de centavos e preservação do total fiscal, duplicidade de NFC-e por despensa, reposição e consistência de saldo concorrente. Manter o esquema existente; não criar migrations ou campos. A forma técnica deverá ser conferida no checkout da equipe, sem portar automaticamente as soluções da API pessoal. Evidências estáticas em `../reports/backend-equipe-develop-2026-12-01.md` e handoff prioritário em `../project/current-state.md`. As correções ainda não foram implementadas nem publicadas no backend da equipe.
+
 ## Ambiente das alterações e retomada — 1º de dezembro de 2026
 
 O checkout `../faltaoque.API` é a **API pessoal, local e de teste do Miguel**, com somente dados de teste, conforme confirmação do usuário. Todas as implementações de 1º de dezembro registradas neste SDD referem-se a esse ambiente. Não considerar esses contratos publicados na API oficial da equipe ou disponíveis na hospedagem. O mobile ainda não foi conectado às rotas remotas de compras/produtos.

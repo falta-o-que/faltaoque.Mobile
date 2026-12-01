@@ -1,5 +1,9 @@
 # Decisões do projeto
 
+## Autorização para corrigir o backend da equipe em outro chat — 1º de dezembro de 2026
+
+Após receber a revisão do ZIP `faltaoque.API-develop.zip`, o usuário decidiu fazer alterações nesse backend e continuar em outro chat. O alvo passa a ser o código da equipe recebido nesse arquivo, associado ao servidor informado `http://10.105.80.138:8080/`, sem presumir identidade de implantação. O checkout irmão da API pessoal não é o alvo automático. A autorização abrange corrigir código e executar testes pertinentes, mantendo o banco existente sem mudanças de esquema. Não autoriza implantação, alteração automática de ambiente do mobile nem commit/push. Pendências e fonte para retomada estão no início de `current-state.md` e no relatório `../reports/backend-equipe-develop-2026-12-01.md`. Esta é a direção mais recente e prevalece sobre os handoffs anteriores da API pessoal.
+
 ## API pessoal de teste e handoff — 1º de dezembro de 2026
 
 - O usuário esclareceu expressamente que a API alterada no checkout irmão `../faltaoque.API` é sua API pessoal, local e de teste. Ela contém apenas dados de teste. As implementações e contratos observados nesse checkout não comprovam atualização da API oficial da equipe, da hospedagem ou do banco implantado.
@@ -10,6 +14,10 @@
 
 O usuário confirmou que o banco utilizado tem somente dados de teste. Para cumprir o SDD sem alterações no esquema, o backend foi alinhado ao preço total por ocorrência: pantry_products.price é o total pago pelo item na compra; purchases.total_price soma esses totais. Quantidade comprada serve para derivar o unitário; saldo não entra no cálculo do total histórico. Na rota composta, o DTO usa totalPrice explicitamente. O nome price das rotas legadas permanece, com a mesma semântica de total. Dados antigos de teste não foram convertidos ou apagados e não devem ser presumidos compatíveis. Essa definição substitui a convenção unitária temporária da implementação anterior.
 
+
+## Integração com o backend da equipe — 1º de dezembro de 2026
+
+O usuário determinou retomar o contexto do mobile sem seguir com seu backend próprio, para tentar usar o backend da equipe. O endereço recebido nesta retomada é `http://10.105.80.138:8080/`, acompanhado de `faltaoque.API-develop.zip`. Usar os contratos efetivamente verificados nesse código/servidor; não presumir disponíveis as rotas compostas implementadas no checkout irmão. Permanecem os requisitos do mobile e a restrição de não alterar o esquema existente. Esta decisão não altera automaticamente a URL configurada no aplicativo.
 
 ## Banco existente e validação de compilação — 1º de dezembro de 2026
 
