@@ -1,5 +1,21 @@
 # Estado atual
 
+## Backend local sem alterações de esquema — 1º de dezembro de 2026
+
+- Restrição explícita do usuário: todo ajuste deve usar o banco existente, sem novas colunas, tabelas, índices, constraints ou migrations. Removidas integralmente as colunas propostas para identificar operação, o hash, as migrations V4/V5 e o código/testes de deduplicação que dependiam delas. Nenhuma migration foi aplicada ao banco real.
+- Permanecem autorização por participação em compras/produtos, restrição das listagens globais a ADMIN, suporte de aplicação a mercado opcional, consultas por despensa e POST /pantries/{pantryId}/purchases/manual com compra e itens numa transação. A entidade Purchase e a migration V1 conservam somente as alterações humanas que já existiam antes do trabalho do agente.
+- A transação impede gravação parcial, mas não identifica reenvios de uma compra manual já confirmada. Não há garantia de deduplicação entre requisições nem autorização para repetir POST automaticamente após timeout; consultar compras e conferir o resultado antes de uma nova ação. Não reutilizar campos fiscais para identificar compras manuais.
+- Mercado ausente exige que a coluna existente aceite nulo; isso não foi confirmado no banco real. Caso ainda seja NOT NULL, o fluxo permanece incompatível com o esquema e não deve ser contornado criando mercado fictício ou alterando o banco.
+- Mantida a convenção unitária explícita em items[].unitPrice. Antes de integrar o mobile, resolver total exato (três unidades por R$ 10), compatibilidade com o esquema implantado e coexistência com listas/Dashboard locais. Compras/produtos do mobile continuam locais.
+- Por instrução do usuário, não executar verificações separadas de compilação/build; o usuário assume essa validação. Testes automatizados pertinentes continuam aplicáveis. Sem validação HTTP/MySQL, build/bundle ou teste físico Android/iOS; sem commit/push.
+- Após retirar as mudanças de esquema, passaram nove testes específicos de acesso, validação, mercado ausente, gravação conjunta e rollback em H2 isolado. Não foi executada uma verificação separada de compilação/build nem acessado o banco real.
+
+## Revisão do backend local para compra manual — 1º de dezembro de 2026
+
+- Backend localizado no checkout irmão `../faltaoque.API`, commit observado `53532d6`. O usuário autorizou trabalhar também no backend para viabilizar o front. Preservadas as alterações humanas em `Purchase.java` e na migration V1, que tornam a localização anulável; DTO, serviço e mapper ainda não completam esse suporte.
+- Revisão estática confirmou os bloqueios de autorização por despensa, criação separada de compra/produtos, edição que redefine saldo e quantidade comprada e divergência de preço. Proposta concreta de contrato e sequência de aceite em `../reports/contrato-compra-manual-2026-12-01.md`. Rotas propostas ainda não implementadas.
+- Próximo incremento: corrigir autorização e completar mercado opcional, depois criar compra manual composta/transacional e consultas por despensa, com testes, antes de ativar o adaptador remoto no mobile. Não alterado código de execução ou banco, não executados testes de implementação ou build e não feita validação física Android/iOS nesta revisão. Sem commit/push.
+
 ## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
 
 - O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.

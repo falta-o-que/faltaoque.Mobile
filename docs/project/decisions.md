@@ -1,5 +1,12 @@
 # Decisões do projeto
 
+## Banco existente e validação de compilação — 1º de dezembro de 2026
+
+- O usuário determinou que os ajustes no backend e no mobile utilizem exclusivamente o banco existente. Não adicionar ou alterar tabelas, colunas, índices, constraints ou migrations. As colunas de operação/hash e migrations criadas pelo agente foram retiradas sem aplicação no banco real; alterações humanas anteriores foram preservadas.
+- A compra composta mantém a transação usando as entidades existentes. Sem mecanismo persistido adequado no modelo atual, não prometer deduplicação de reenvios manuais nem repetir gravações após timeout. Conferir o resultado por leitura antes de uma nova ação.
+- O usuário assume a compilação/build; não executar verificações separadas dessa natureza. Manter os testes automatizados relevantes às alterações.
+
+
 ## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
 
 - O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.
