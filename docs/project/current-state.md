@@ -1,5 +1,36 @@
 # Estado atual
 
+## Retomada em outro chat — 1º de dezembro de 2026
+
+O compartilhamento está implementado e Miguel aprovou o ajuste final de “Sair da despensa” e “Cancelar convite”. A seção **Interface aprovada para continuidade** em [Integração e fluxos](../specs/integracao-e-fluxos-2026-10-05.md) reúne as decisões de layout e texto. Os 54 scripts do mobile passaram na implementação inicial. Após o último ajuste passaram novamente `pantry-sharing-ui.cjs`, `pantry-sharing.cjs` e `create-pantry-submit-lock.cjs`.
+
+Estado local observado para retomar na mesma máquina:
+
+- Mobile: `feature/APITest`, HEAD `3047d85`. Há mudanças sem commit no app, nos testes e na documentação, incluindo componentes e serviços de compartilhamento ainda não rastreados.
+- Backend ativo nesta etapa: `../sla`, branch `develop`, HEAD `88b4550`. Há mudanças sem commit no serviço de convites, no repositório de usuários, nos testes e na documentação, além de controller, serviço e DTO de compartilhamento ainda não rastreados. O ZIP foi referência inicial.
+- O Git local indicava um commit à frente da respectiva referência remota em cada repositório. O trabalho desta retomada foi salvo nos arquivos locais.
+
+**Próximo passo sugerido:** validar no app com duas contas de teste e o backend atualizado que Miguel roda pela IDE. A gera um código, B entra e confere os produtos e listas. A cancela o convite e ambas continuam com acesso. A gera outro código, B sai, e o código vigente deixa de permitir entrada. Repetir com novo convite para conferir a remoção por A e a perda de acesso de B. O último participante continua sem opção de sair. Os testes H2 seguem sem resultado confirmado: a tentativa pelo terminal encontrou Java 17 e o projeto exige Java 25.
+
+## Compartilhamento de despensas — 1º de dezembro de 2026
+
+Os modais Compartilhar despensa e Usar convite usam o X padrão no canto superior direito, acessível durante a rolagem. Em Editar despensa, cancelar e salvar ficam juntos no rodapé. A personalização desse formulário se limita a Participantes. As orientações ficam centralizadas. O convite ativo reúne o código selecionável e a validade no mesmo bloco.
+
+Na tela inicial, **Suas despensas** fica centralizado, com o ícone de convite no canto direito. Na página Despensas, **Usar convite** aparece como um atalho de texto alinhado à direita abaixo da busca. **Criar** é a única ação flutuante.
+
+Implementado diretamente no app, conforme escolha do usuário, seguindo os modais existentes do Figma. Referências lidas: Components, modal vazio `737:2234` e participantes/remoção `750:3434`. Foram mantidos o formulário atual e o endereço existente; o painel de participantes voltou ao modal de edição. Home e Despensas receberam a ação Entrar; o botão Compartilhar da despensa abre gestão de participantes e convite. Os estados de convite/entrada sem desenho próprio seguem os componentes e o padrão visual existentes. Nenhum arquivo do Figma foi alterado.
+
+Skill `interaction-design`, de wshobson/agents, instalada globalmente em `C:/Users/Miguel Silva/.agents/skills/interaction-design` pelo CLI publicado no catálogo UI Skills. O instalador Python não estava disponível; usado `npx skills add ... --skill interaction-design --agent codex --global --yes`. A skill complementa a implementação de estados e feedback; Figma, React Native, tema e regras locais mantêm precedência. Não foi adicionada dependência de UI ao aplicativo. Os ícones de participantes e remoção seguem o padrão do app: componentes JavaScript em `src/assets/icons` (`UsersIcon` e `RemoveUserIcon`), com os traços do Figma e exportação via `export.js`.
+
+Backend em `../sla`: novos GET `/pantries/{pantryId}/sharing`, POST/DELETE `.../invite` e DELETE `.../members/{userId}`. Entrada usa POST `/pantries-invites/join/{shareInvite}`; rotas antigas de criação e revogação foram coordenadas com o novo serviço. O fluxo compartilha um código UUID por meio do compartilhamento nativo; a outra pessoa informa esse código em Entrar. Não foram implementados links universais/deep links, envio automático de mensagens ou convite por e-mail. O convite vigente é reutilizado enquanto válido, com validade de 12 horas. Sem mudança de esquema/migration.
+
+Mantida a decisão anterior de permissões iguais entre participantes, sem proprietário ou papéis por despensa. Operações de participação adquirem bloqueios na despensa e no usuário antes de modificar users_pantries. O último participante não pode sair deixando a despensa sem acesso: precisa convidar outra pessoa ou usar a exclusão existente. Remover alguém ou sair invalida o convite vigente; não representa banimento permanente, e uma nova entrada requer um novo convite válido. A revogação não remove os participantes atuais. Dados de membros não incluem e-mail. O app verifica a conta antes/depois das operações, impede envios simultâneos e exige atualização manual após resultado incerto, sem repetir gravações automaticamente.
+
+Verificação: 54 scripts do mobile passaram sem falhas, incluindo os novos testes de contrato/autorização de conta, parsing de convite, leitura inválida, timeout sem retry, bloqueio de clique repetido, resposta tardia após troca de conta, estado incerto e correspondência dos SVGs locais com o original e dimensões 24x24. Os cenários antigos de formulário, agrupamento e pull-to-refresh passaram após ampliar os mocks para o novo componente. Os testes H2 de entrada/remoção/revogação, acesso, último participante e entrada concorrente foram preparados. A tentativa de executá-los no terminal parou antes dos testes por Java 17/release 25. Isso é uma limitação do terminal do agente, não um bloqueio da execução do servidor: o usuário confirmou que roda o backend pela própria IDE. Não presumir o JDK selecionado na IDE, sucesso dos testes H2 ou carregamento dos novos endpoints apenas dessa confirmação.
+
+Próxima validação do usuário, com a versão nova carregada na IDE: gerar/compartilhar código com a conta A, entrar com B, consultar os mesmos produtos/listas, conferir participantes, remover B e confirmar perda de acesso/convite inválido, revogar convite e verificar que os atuais permanecem. Verificar layout no aparelho, nomes longos, lista de participantes extensa, erro/reconexão e entrada durante troca de sessão. A interface foi conferida contra o contexto/screenshot do Figma e por testes de árvore/estados; não foi renderizada ou testada fisicamente no Android/iOS pelo agente. Nenhum build, deploy, alteração automática de URL ou commit/push. Alterações humanas anteriores preservadas.
+
+
 ## Integração validada em teste geral pelo usuário — 1º de dezembro de 2026
 
 O usuário confirmou que seu teste geral abrangeu também a integração das listas com o backend, e não apenas a remoção do indicador de carregamento acima de Finalizar compra. Relatou que parece estar funcionando perfeitamente. Registrar a integração como validada nesse teste geral, sem manter a validação geral como pendência. Não houve detalhamento dos cenários exercitados; essa confirmação não comprova individualmente concorrência, rollback, falhas de rede, NFC-e repetida, histórico em outro aparelho ou testes automatizados do backend com Java 25. Nenhuma nova execução técnica ou alteração de código foi realizada nesta confirmação.

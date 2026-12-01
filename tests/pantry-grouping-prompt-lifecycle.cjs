@@ -110,6 +110,8 @@ function createHarness({occurrences, preferences = {promptedDuplicateCounts: {}}
         },
         '../../domain/productValidation': {PRODUCT_CATEGORIES: []},
         '../../utils/userErrors': {showUserErrorAlert: (...args) => alerts.push(args)},
+        '../PantrySharing': {PantryMembersPanel: 'PantryMembersPanel'},
+        '../../components/PantrySharing': {__esModule: true, default: 'PantrySharingModal', JoinPantryModal: 'JoinPantryModal'},
         './styles': components,
     };
     const module = {exports: {}};

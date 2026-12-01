@@ -4,6 +4,7 @@ import {ActivityIndicator, Alert, RefreshControl} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 
 import Navbar from '../../components/Navbar';
+import {JoinPantryModal} from '../../components/PantrySharing';
 import CreatePantryModal, {PantryFormModal} from '../../components/CreatePantryModal';
 import QuickActionButton from '../../components/QuickActionButton';
 import {AddCircleIcon} from '../../assets/icons/export';
@@ -22,6 +23,9 @@ import {
     EmptyText,
     GradientBackground,
     Header,
+    InviteButton,
+    InviteIcon,
+    InviteLabel,
     ErrorPanel,
     ErrorSymbol,
     ErrorHint,
@@ -53,6 +57,7 @@ export default function PantriesScreen({navigation}) {
     const [selectedPantry, setSelectedPantry] = useState(null);
     const [pantryForEdit, setPantryForEdit] = useState(null);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [isJoinOpen,setIsJoinOpen]=useState(false);
     const [isSavingPantry, setIsSavingPantry] = useState(false);
     const pantriesFocused = useRef(false);
     const pantriesLoadVersion = useRef(0);
@@ -234,6 +239,10 @@ export default function PantriesScreen({navigation}) {
                         placeholder={t('pantries.search')}
                         value={searchQuery}
                     />
+                    <InviteButton accessibilityRole="button" onPress={() => setIsJoinOpen(true)}>
+                        <InviteIcon/>
+                        <InviteLabel>{t('sharing.useInvite')}</InviteLabel>
+                    </InviteButton>
                 </SearchArea>
             </Header>
             <PantrySection>
@@ -274,7 +283,9 @@ export default function PantriesScreen({navigation}) {
         </Content>
         <CreatePantryModal visible={isCreateOpen} onCreate={handleCreatePantry}
                            onRequestClose={() => setIsCreateOpen(false)}/>
+        <JoinPantryModal visible={isJoinOpen} onClose={() => {setIsJoinOpen(false); loadPantries({refresh:true});}} onJoined={() => {setIsJoinOpen(false); loadPantries({refresh:true});}}/>
         <PantryFormModal
+            onLeft={() => {setPantryForEdit(null); loadPantries({refresh:true});}}
             busy={isSavingPantry}
             onDelete={handleDeletePantry}
             onRequestClose={() => setPantryForEdit(null)}

@@ -1,3 +1,4 @@
+import PantrySharingModal from '../../components/PantrySharing';
 import {useCallback, useRef, useState} from 'react';
 import {ActivityIndicator, Alert} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -63,6 +64,7 @@ const formatExpirationDate = (value) => {
 
 export default function PantryScreen({route, navigation}) {
     const {account} = useAuth();
+    const [isSharingOpen, setIsSharingOpen] = useState(false);
     const {t, language} = useAppPreferences();
     const [pantry, setPantry] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -465,7 +467,7 @@ export default function PantryScreen({route, navigation}) {
                         </TitleRow>
                         <Actions>
                             <ModalActionButton Icon={AddUserIcon} accessibilityLabel={t('pantry.share')}
-                                               onPress={() => Alert.alert(t('pantry.shareUnavailableTitle'), t('pantry.shareUnavailable'), [{text: t('common.ok')}])}/>
+                                               onPress={() => setIsSharingOpen(true)}/>
                             <ModalActionButton Icon={AddCircleIcon} accessibilityLabel={t('pantry.addProduct')}
                                                onPress={() => setIsAddMethodOpen(true)}/>
                             <ModalActionButton Icon={FilterIcon} accessibilityLabel={t('pantry.filter')}
@@ -535,6 +537,7 @@ export default function PantryScreen({route, navigation}) {
             onApply={setSortOption}
             onRequestClose={() => setIsFilterOpen(false)}
         />
+        <PantrySharingModal visible={isSharingOpen} pantry={pantry} onClose={() => setIsSharingOpen(false)} onLeft={() => {setIsSharingOpen(false); navigation.navigate(AUTHENTICATED_ROUTES.PANTRIES);}}/>
         <Navbar activeItem="pantry" onItemChange={handleNavbar}/>
     </Screen>);
 }

@@ -27,6 +27,8 @@ export {default as SettingsIcon} from './SettingsIcon';
 export {default as SinoIcon} from './SinoIcon';
 export {default as TagIcon} from './TagIcon';
 export {default as ShoppingListIcon} from './ShoppingListIcon';
+export {default as UsersIcon} from './UsersIcon';
+export {default as RemoveUserIcon} from './RemoveUserIcon';
 export {default as UserIcon} from './UserIcon';
 
 export {default as RemoveItemCircleIcon} from './RemoveItemCircleIcon';

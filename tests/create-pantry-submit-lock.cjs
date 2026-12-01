@@ -71,6 +71,8 @@ function createHarness(onCreate) {
         '../ModalActionButton': defaultComponent('ModalActionButton'),
         '../PlaceSearchField': defaultComponent('PlaceSearchField'),
         '../../services/connectivityService': {getConnectionState: () => ({blocked: false}), subscribeConnection: () => () => {}},
+        '../PantrySharing': {PantryMembersPanel: 'PantryMembersPanel'},
+        '../../components/PantrySharing': {__esModule: true, default: 'PantrySharingModal', JoinPantryModal: 'JoinPantryModal'},
         './styles': components,
     };
     const {code} = transformSync(fs.readFileSync('src/components/CreatePantryModal/index.js', 'utf8'), {

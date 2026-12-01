@@ -1,6 +1,7 @@
 import {LinearGradient} from 'expo-linear-gradient';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import styled from 'styled-components/native';
+import {AddUserIcon} from '../../assets/icons/export';
 
 export const Screen = styled(SafeAreaView)`
     flex: 1;
@@ -44,6 +45,7 @@ export const Avatar = styled.View`
 `;
 
 export const PantryTitle = styled.Text.attrs({numberOfLines: 1})`
+    flex-shrink: 1;
     color: ${({theme}) => theme.colors.black.Black};
     font-family: ${({theme}) => theme.fonts.families.poppins.medium};
     font-size: ${({theme}) => 24 * theme.fonts.scale}px;
@@ -51,14 +53,37 @@ export const PantryTitle = styled.Text.attrs({numberOfLines: 1})`
 
 export const SearchArea = styled.View`
     width: 100%;
-    margin-top: 30px;
+    max-width: 350px;
+    align-self: center;
+    margin-top: 20px;
+`;
+
+export const InviteButton = styled.TouchableOpacity.attrs({activeOpacity: 0.65})`
+    align-self: flex-end;
+    max-width: 100%;
+    min-height: 48px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-horizontal: 6px;
+`;
+
+export const InviteIcon = styled(AddUserIcon).attrs(({theme}) => ({
+    color: theme.colors.primary.Green, size: 20,
+}))``;
+
+export const InviteLabel = styled.Text`
+    flex-shrink: 1;
+    color: ${({theme}) => theme.colors.black.Black};
+    font-family: ${({theme}) => theme.fonts.families.inter.medium};
+    font-size: ${({theme}) => 15 * theme.fonts.scale}px;
 `;
 
 export const PantrySection = styled.View`
     width: 100%;
     flex: 1;
     position: relative;
-    margin-top: 40px;
+    margin-top: 0;
 `;
 
 export const PantryList = styled.ScrollView.attrs({

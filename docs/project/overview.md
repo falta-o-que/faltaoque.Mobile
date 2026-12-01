@@ -1,5 +1,9 @@
 # Visão do projeto
 
+## Compartilhamento implementado — 1º de dezembro de 2026
+
+O app ganhou entrada por código, compartilhamento nativo de convite e gestão de participantes com os modais existentes do Figma. Backend em `../sla` recebeu as rotas de participantes e a coordenação de convites sem alterar o esquema. Mantidas permissões iguais entre participantes. 54 scripts do mobile passaram; os testes H2 não executaram no terminal por incompatibilidade do JDK. O usuário executa o servidor pela própria IDE; isso não está bloqueado pela limitação do terminal. Validação visual no aparelho e fluxo com duas contas ainda não foram confirmados para esta etapa. Detalhes em `current-state.md`.
+
 ## Integração validada em teste geral pelo usuário — 1º de dezembro de 2026
 
 O usuário confirmou que seu teste geral abrangeu também a integração das listas com o backend, e não apenas a remoção do indicador de carregamento acima de Finalizar compra. Relatou que parece estar funcionando perfeitamente. Registrar a integração como validada nesse teste geral, sem manter a validação geral como pendência. Não houve detalhamento dos cenários exercitados; essa confirmação não comprova individualmente concorrência, rollback, falhas de rede, NFC-e repetida, histórico em outro aparelho ou testes automatizados do backend com Java 25. Nenhuma nova execução técnica ou alteração de código foi realizada nesta confirmação.
