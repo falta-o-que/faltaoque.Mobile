@@ -72,6 +72,8 @@ async function request(path, {accountId, body, method = 'GET'} = {}) {
     }
 }
 
+export {request as requestAuthenticated};
+
 function pantryBody({cep, color, title}) {
     return {title, cep, color};
 }

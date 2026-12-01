@@ -1,5 +1,19 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Atualização manual dos produtos — 1º de dezembro de 2026
+
+Na tela de produtos da despensa, puxar a lista para baixo consulta novamente produtos e saldos da API, incluindo mudanças de outros participantes. Manter busca, categorias e ordenação; permitir o gesto com lista vazia, curta ou sem resultados nos filtros. Mostrar o indicador durante a consulta e compartilhar a requisição entre gestos repetidos. Uma resposta de um foco anterior ou ultrapassada por uma leitura mais recente não deve substituir o estado confirmado. Falhas usam o aviso e a tentativa manual existentes, preservando o cache na camada de integração.
+
+## Implementação do front e novo catálogo — 1º de dezembro de 2026
+
+Por orientação do usuário, incorporado o redesenho de `origin/feature/Category` (`2e09c2e`): 11 categorias e respectivas cores, traduções, sugestões fiscais e gráficos. O domínio `categories.js` contém os nomes exatos do catálogo; não presumir IDs de API a partir da ordem local. A branch atualiza o catálogo/cache local para versão 14 com migração dos dados de versão 13, sem alterar o banco real.
+
+Compras/produtos passam a ser consultados e gravados na API pessoal pelo front. O usuário autorizou descartar os registros locais de teste: uma leitura remota completa e válida substitui a projeção de compras/produtos daquela despensa/conta; falhas e respostas inválidas não apagam o cache. Dashboard, estimativas e notificações usam essa projeção. Compra manual e NFC-e usam a rota composta, com mercado opcional resolvido para ID via `/locations`, totais exatos e IDs retornados pelo servidor. Edição preserva quantidade comprada, usa saldo esperado e deriva o total unitário da quantidade comprada original.
+
+O ajuste agregado foi implementado no backend pessoal e conectado ao contador: `PATCH /pantries/{pantryId}/products/stock`, corpo `{productIds, delta}`, resposta `{currentQuantity, items}`. Os IDs representam explicitamente o agrupamento escolhido no aparelho; o backend valida apresentação, participação e disponibilidade. Operação transacional com consumo por data crescente, reposição na data mais recente e sem regra especial de empate. Não há deduplicação persistida do delta.
+
+Listas planejadas e seu histórico permanecem locais. A conclusão envia a compra ao servidor e, após confirmação, marca a lista localmente com o ID remoto; não há transação distribuída nem garantia de deduplicar uma nova tentativa após resultado incerto. Falha após confirmação exige consultar a despensa, sem repetição automática. Integração hospedada das listas e recuperação completa desse vínculo continuam pendentes. A disponibilidade real dos contratos depende de execução/validação da API pelo usuário; não foi alterada a URL nem feito deploy.
+
 ## Compras na mesma data sem tratamento especial — 1º de dezembro de 2026
 
 Por decisão do usuário, não haverá tratamento especial de desempate entre compras do mesmo dia. Continuar priorizando a data da compra no consumo/reposição agregados; entre ocorrências com data igual, qualquer uma pode ser escolhida, sem garantir ordem de inserção. Essa regra substitui a exigência anterior de desempate e não impede implementar o ajuste agregado com o esquema existente.

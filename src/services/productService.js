@@ -9,7 +9,7 @@ import {
     listProductsByPantry,
     updateProduct as saveProduct,
     updateProductQuantity as saveProductQuantity,
-} from '../repositories/productRepository';
+} from '../repositories/remoteProductRepository';
 import {
     PANTRY_BRAND_GROUPING, getPantryProductViewPreferences, savePantryProductBrandGrouping, savePromptedDuplicateCount,
 } from './pantryProductViewPreferenceService';
@@ -52,7 +52,8 @@ export async function addProduct({accountId, pantryId, location, market, ...draf
         error.fields = {location: error.message};
         throw error;
     }
-    const createdAt = new Date().toISOString();
+    const now = new Date();
+    const createdAt = now.toISOString();
     const product = {...values, id: Crypto.randomUUID(), accountId, pantryId, createdAt};
     const purchase = {
         id: Crypto.randomUUID(),
@@ -60,7 +61,7 @@ export async function addProduct({accountId, pantryId, location, market, ...draf
         pantryId,
         source: 'manual',
         market,
-        purchasedAt: createdAt,
+        purchasedAt: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
         location: normalizedLocation,
         totalPrice: values.totalPrice,
         items: [{...values, productId: product.id}],
@@ -68,12 +69,12 @@ export async function addProduct({accountId, pantryId, location, market, ...draf
     return createProductWithPurchase(product, purchase);
 }
 
-export async function updateProductQuantity({accountId, pantryId, productId, productIds, quantity}) {
+export async function updateProductQuantity({accountId, pantryId, productId, productIds, quantity, previousQuantity}) {
     const requestedIds = Array.isArray(productIds) && productIds.length ? productIds : [productId];
     if (!accountId || !pantryId || requestedIds.some((id) => !id) || !Number.isSafeInteger(quantity) || quantity < 0) {
         throw new Error('INVALID_PRODUCT_QUANTITY');
     }
-    return saveProductQuantity({accountId, pantryId, productId, productIds: requestedIds, quantity});
+    return saveProductQuantity({accountId, pantryId, productId, productIds: requestedIds, quantity, previousQuantity});
 }
 
 export async function updateProduct({accountId, pantryId, productId, ...draft}) {
@@ -82,6 +83,7 @@ export async function updateProduct({accountId, pantryId, productId, ...draft}) 
     if (!existing) throw new Error('INVALID_PRODUCT');
     const values = normalizeProduct(draft, {allowZero: true, existingExpirationDate: existing.expirationDate});
     values.expectedExpirationDate = existing.expirationDate;
+    values.expectedQuantity = draft.expectedQuantity ?? existing.quantity;
     return saveProduct({accountId, pantryId, productId, values});
 }
 

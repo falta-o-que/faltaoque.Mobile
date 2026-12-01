@@ -7,6 +7,7 @@ import {getCategoryId, getDatabaseLocalMetadata, readDatabase, updateDatabase} f
 import {PRODUCT_CATEGORIES} from '../domain/productValidation';
 import {estimateGroceryListPrices} from './groceryPriceEstimateService';
 import {findOrCreateLocalMarket} from '../repositories/marketRepository';
+import {syncRemoteInventory} from './remoteInventoryService';
 
 const scopeKey = (accountId, pantryId) => {
     if (!accountId || !pantryId) throw new Error('Conta e despensa são obrigatórias.');
@@ -146,6 +147,7 @@ async function mutateScope(accountId, pantryId, mutate) {
 
 export async function listGroceryLists(accountId, pantryId) {
     const scope = scopeKey(accountId, pantryId);
+    await syncRemoteInventory(accountId, pantryId);
     await updateDatabase((database) => {
         if (!database.users_pantries.some((row) => row.user_id === scope.accountId && row.pantry_id === scope.pantryId)) return database;
         const views = readScope(database, scope.accountId, scope.pantryId);

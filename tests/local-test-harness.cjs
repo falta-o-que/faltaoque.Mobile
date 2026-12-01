@@ -3,7 +3,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {transformSync} = require('@babel/core');
 
-function createHarness({mocks = {}} = {}) {
+function createHarness({mocks = {}, remoteInventory = false} = {}) {
     const data = new Map();
     let failWrites = false;
     const storage = {
@@ -33,6 +33,26 @@ function createHarness({mocks = {}} = {}) {
             if (name.startsWith('.')) {
                 const dependency = path.resolve(path.dirname(absolute), `${name}.js`);
                 if (mockModules.has(dependency)) return mockModules.get(dependency);
+                // These harnesses exercise the legacy local domain adapter. Remote
+                // transport/projection is covered with remoteInventory: true.
+                if (!remoteInventory && dependency.endsWith(`${path.sep}remoteProductRepository.js`)) {
+                    return load('src/repositories/productRepository.js');
+                }
+                if (!remoteInventory && dependency.endsWith(`${path.sep}remoteInventoryService.js`)) {
+                    return {
+                        syncRemoteInventory: async () => {},
+                        createRemotePurchase: async (input) => {
+                            const products = input.products.map(product => ({...product, id: randomUUID(),
+                                weight: product.weight ?? product.contentValue ?? null}));
+                            const purchase = {...input, id: randomUUID(), items: products,
+                                totalPrice: input.fiscalTotal ?? products.reduce((sum, product) => sum + product.totalPrice, 0)};
+                            await load('src/repositories/productRepository.js').importFiscalPurchase({
+                                ...input, products, purchase,
+                            });
+                            return {purchase, items: products};
+                        },
+                    };
+                }
                 return load(path.relative(path.resolve(__dirname, '..'), dependency));
             }
             return require(name);

@@ -5,17 +5,21 @@ import {useAppPreferences} from '../../contexts/AppPreferencesContext';
 import {Container, getTagForegroundColor, Label} from './styles';
 
 export const CATEGORY_LABELS = {
-    integraisCereais: 'Integrais/Cereais',
-    limpezaHigiene: 'Limpeza/Higiene',
-    frescos: 'Frescos',
-    carnes: 'Carnes',
+    laticinios: 'Laticínios',
+    graosCereais: 'Grãos e Cereais',
+    limpeza: 'Limpeza',
     bebidas: 'Bebidas',
-    organicos: 'Orgânicos',
+    hortifruti: 'Hortifruti',
+    carnesAves: 'Carnes e Aves',
+    padaria: 'Padaria',
+    enlatados: 'Enlatados',
+    docesSnacks: 'Doces e Snacks',
+    higienePessoal: 'Higiene Pessoal',
     outros: 'Outros',
 };
 
 export function CategoryTag({
-                                category = 'organicos',
+                                category = 'outros',
                                 label,
                                 selected,
                                 defaultSelected = false,
@@ -27,7 +31,7 @@ export function CategoryTag({
     const [internalSelected, setInternalSelected] = useState(defaultSelected);
     const theme = useTheme();
     const {t} = useAppPreferences();
-    const resolvedCategory = CATEGORY_LABELS[category] ? category : 'organicos';
+    const resolvedCategory = CATEGORY_LABELS[category] ? category : 'outros';
     const isControlled = selected !== undefined;
     const isSelected = isControlled ? selected : internalSelected;
 

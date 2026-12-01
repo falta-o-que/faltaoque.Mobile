@@ -5,17 +5,21 @@ import {extractPackageMeasure} from '../domain/packageMeasure';
 import {groupFiscalItems, hasGroupedFiscalLines, isDisposableBagFiscalItem} from '../domain/fiscalItems';
 import {normalizeFiscalProduct} from '../domain/groceryCheckoutReconciliation';
 import {normalizeDateOnly} from '../domain/dateValidation';
-import {importFiscalPurchase} from '../repositories/productRepository';
+import {importFiscalPurchase} from '../repositories/remoteProductRepository';
 import {readFiscalNoteCache, writeFiscalNoteCache} from '../repositories/fiscalNoteCache';
 import {extractSaoPauloNfce, isFiscalRequestRejected, isSaoPauloFiscalUrl} from '../integrations/nfce/spExtractor';
 
 const rules = {
-    bebidas: ['agua', 'suco', 'refrigerante', 'cerveja', 'leite', 'cafe'],
-    organicos: ['arroz', 'feijao', 'aveia'],
-    limpezaHigiene: ['sabao', 'detergente', 'shampoo', 'papel'],
-    frescos: ['banana', 'tomate', 'alface', 'ovo', 'queijo'],
-    carnes: ['carne', 'frango', 'peixe'],
-    integraisCereais: ['integral', 'cereal', 'granola']
+    higienePessoal: ['shampoo', 'condicionador', 'sabonete', 'creme dental', 'pasta de dente', 'desodorante', 'papel higienico', 'absorvente', 'escova de dente', 'fio dental'],
+    limpeza: ['sabao', 'detergente', 'desinfetante', 'agua sanitaria', 'amaciante', 'esponja', 'limpador', 'multiuso', 'alvejante', 'papel toalha', 'saco de lixo'],
+    enlatados: ['lata', 'enlatado', 'atum', 'sardinha', 'milho verde', 'ervilha', 'extrato de tomate', 'molho de tomate', 'seleta'],
+    laticinios: ['leite', 'queijo', 'iogurte', 'manteiga', 'requeijao', 'creme de leite', 'mucarela', 'mussarela'],
+    bebidas: ['agua', 'suco', 'refrigerante', 'refri', 'coca', 'guarana', 'pepsi', 'fanta', 'cerveja', 'vinho', 'cafe', 'cha ', 'energetico'],
+    carnesAves: ['carne', 'frango', 'peixe', 'bovin', 'suin', 'linguica', 'bacon', 'presunto', 'salsicha', 'file', 'patinho', 'alcatra', 'coxa', 'peito'],
+    padaria: ['pao', 'bisnaguinha', 'bolo', 'torrada', 'broa', 'croissant'],
+    docesSnacks: ['chocolate', 'biscoito', 'bolacha', 'salgadinho', 'bala', 'doce', 'sorvete', 'pipoca', 'wafer', 'chips', 'acucar'],
+    graosCereais: ['arroz', 'feijao', 'aveia', 'integral', 'cereal', 'granola', 'macarrao', 'farinha', 'lentilha', 'grao', 'fuba'],
+    hortifruti: ['banana', 'tomate', 'alface', 'ovo', 'batata', 'cebola', 'alho', 'cenoura', 'maca', 'laranja', 'limao', 'mamao', 'uva', 'fruta', 'verdura', 'legume', 'organico']
 };
 const normal = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const FISCAL_REQUEST_HEADERS = {

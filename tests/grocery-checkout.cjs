@@ -7,13 +7,17 @@ let items = [];
 let storedItems = [];
 let writes = 0;
 let result;
+let projectedPurchases = [];
+let projectedProducts = [];
+let remoteFailure = null;
+const remoteCalls = [];
 const database = () => ({
     users_pantries: [{user_id: 'a', pantry_id: 'p'}],
     grocery_lists: [{id: 'l', pantry_id: 'p', is_active: true}],
     grocery_list_products: storedItems,
     markets: [],
-    purchases: [],
-    pantry_products: [],
+    purchases: projectedPurchases,
+    pantry_products: projectedProducts,
 });
 const modules = {
     'expo-crypto': {randomUUID: () => 'id'},
@@ -29,6 +33,13 @@ const modules = {
         }, getCategoryId: () => 1
     },
     './groceryListService': {listGroceryLists: async () => [{id: 'l', status: 'active', items}]},
+    './remoteInventoryService': {createRemotePurchase: async (input) => {
+        remoteCalls.push(input);
+        if (remoteFailure) throw remoteFailure;
+        projectedPurchases = [{id: 'remote-purchase', total_price: input.fiscalTotal ?? input.products.reduce((sum, product) => sum + product.totalPrice, 0), qr_code_id: input.qrCodeId}];
+        projectedProducts = input.products.map(product => ({price: product.totalPrice, quantity: product.quantity}));
+        return {purchase: {id: 'remote-purchase'}, items: []};
+    }},
 };
 const filename = path.resolve(__dirname, '../src/services/groceryCheckoutService.js');
 const {code} = transformSync(fs.readFileSync(filename, 'utf8'), {
@@ -48,6 +59,7 @@ async function main() {
     assert.equal(result.purchases.length, 0);
     assert.equal(result.pantry_products.length, 0);
     assert.equal(result.grocery_lists[0].is_active, false);
+    assert.equal(remoteCalls.length, 0);
     const product = {
         included: true,
         name: 'Leite',
@@ -61,6 +73,7 @@ async function main() {
     assert.equal(result.purchases[0].total_price, 10);
     assert.equal(result.pantry_products[0].price, 10);
     assert.equal(result.pantry_products[0].quantity, 2);
+    assert.equal(remoteCalls[0].products[0].totalPrice, 10);
     await assert.rejects(service.exports.finalizeGroceryCheckout({
         ...input, items: [{...product, needsReview: true, requiresReview: true, reviewed: false}]
     }), /CHECKOUT_REVIEW_REQUIRED/);
@@ -74,6 +87,9 @@ async function main() {
     assert.equal(result.purchases[0].qr_code_id, '123');
     assert.equal(result.pantry_products.length, 0);
     assert.equal(writes, 4);
+    remoteFailure = new Error('PRODUCT_REMOTE_OUTCOME_UNKNOWN');
+    await assert.rejects(service.exports.finalizeGroceryCheckout({...input, items: [product]}), /PRODUCT_REMOTE_OUTCOME_UNKNOWN/);
+    assert.equal(writes, 4, 'failed remote purchase must not complete the local list');
     console.log('grocery-checkout tests passed');
 }
 

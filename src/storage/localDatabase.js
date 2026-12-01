@@ -4,10 +4,21 @@ import * as Crypto from 'expo-crypto';
 const DATABASE_KEY = '@faltaoque/database';
 const VERSION_KEY = '@faltaoque/database-schema-version';
 const PENDING_WRITE_KEY = '@faltaoque/database-pending-write';
-const CURRENT_SCHEMA_VERSION = 13;
+const CURRENT_SCHEMA_VERSION = 14;
 const RESETTABLE_SCHEMA_VERSIONS = new Set([1, 8, 9, 10, 11, 12]);
 
-export const CATEGORY_NAMES = ['bebidas', 'organicos', 'limpezaHigiene', 'integraisCereais', 'frescos', 'carnes', 'outros'];
+// Same order as the backend `categories` migration (IDs 1..11). Keep in sync with src/domain/categories.js.
+export const CATEGORY_NAMES = ['laticinios', 'graosCereais', 'limpeza', 'bebidas', 'hortifruti', 'carnesAves', 'padaria', 'enlatados', 'docesSnacks', 'higienePessoal', 'outros'];
+// Schema 13 used the original local categories. Products are remapped instead of discarded.
+const V13_CATEGORY_MAP = {
+    bebidas: 'bebidas',
+    organicos: 'hortifruti',
+    limpezaHigiene: 'limpeza',
+    integraisCereais: 'graosCereais',
+    frescos: 'hortifruti',
+    carnes: 'carnesAves',
+    outros: 'outros',
+};
 const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
     id: 2, name: 'Azul claro', hex_code: '#75C1E0'
 }, {id: 3, name: 'Azul escuro', hex_code: '#1E2B5E'}, {id: 4, name: 'Azul', hex_code: '#0031F5'}, {
@@ -137,14 +148,29 @@ async function persistDatabase(database, localMetadata = getDatabaseLocalMetadat
     return normalized;
 }
 
-async function initializeDatabase(expectedSerializedDatabase) {
+function migrateV13Tables(tables) {
+    const categories = emptyTables().categories;
+    const nextIdByLegacyId = new Map(tables.categories.map((row) => [row.id, categoryId(V13_CATEGORY_MAP[row.name] ?? 'outros', categories)]));
+    const remap = (row) => ({...row, category_id: nextIdByLegacyId.get(row.category_id)});
+    return {
+        ...tables,
+        categories,
+        pantry_products: tables.pantry_products.map(remap),
+        grocery_list_products: tables.grocery_list_products.map(remap),
+    };
+}
+
+async function initializeDatabase(expectedSerializedDatabase, migration = null) {
     if (!pendingInitialization) {
         const initialization = (async () => {
             if (uncertainWrite || await AsyncStorage.getItem(PENDING_WRITE_KEY)) throw new Error('DATABASE_WRITE_UNCERTAIN');
             // AsyncStorage has no compare-and-swap. Recheck the value immediately before
             // initializing so an already-committed database is never replaced by a stale read.
             if (await AsyncStorage.getItem(DATABASE_KEY) !== expectedSerializedDatabase) return null;
-            return persistDatabase(emptyTables());
+            if (!migration) return persistDatabase(emptyTables());
+            const migrated = await persistDatabase(migration.tables, migration.localMetadata);
+            localMetadataByDatabase.set(migrated, migration.localMetadata);
+            return migrated;
         })();
         const trackedInitialization = initialization.finally(() => {
             if (pendingInitialization === trackedInitialization) pendingInitialization = null;
@@ -183,6 +209,12 @@ export async function readDatabase() {
     }
     if (storedVersion > CURRENT_SCHEMA_VERSION) {
         throw new Error('O banco local foi criado por uma versão mais recente do aplicativo. Os dados foram preservados.');
+    }
+    if (storedVersion === 13) {
+        validateEnvelope(parsed, hasEnvelope);
+        const legacyTables = normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
+        const localMetadata = normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null);
+        return initializeDatabase(serializedDatabase, {tables: migrateV13Tables(legacyTables), localMetadata});
     }
     if (storedVersion < CURRENT_SCHEMA_VERSION) {
         if (!RESETTABLE_SCHEMA_VERSIONS.has(storedVersion)) {

@@ -28,6 +28,7 @@ const modules = {
         }
     },
     './groceryListService': {listGroceryLists: async () => [{id: 'l', status: 'active', items}]},
+    './remoteInventoryService': {createRemotePurchase: async () => { throw new Error('An empty manual checkout must not create a purchase'); }},
 };
 const filename = path.resolve(__dirname, '../src/services/groceryCheckoutService.js');
 const {code} = transformSync(fs.readFileSync(filename, 'utf8'), {

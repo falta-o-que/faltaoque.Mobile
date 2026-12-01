@@ -1,5 +1,13 @@
 # Decisões do projeto
 
+## Front remoto, descarte de testes e branch de categorias — 1º de dezembro de 2026
+
+- O usuário pediu uma atualização manual dos produtos para consultar alterações feitas por outros participantes. A lista de produtos da despensa deve aceitar puxar para atualizar, inclusive vazia ou sem resultados nos filtros, preservando busca, categorias e ordenação.
+- O usuário pediu avançar para o front e autorizou descartar os dados locais de teste do aparelho. A API pessoal passa a ser a fonte de compras/produtos; o cache dessas entidades é substituído por uma leitura remota completa e validada para a despensa/conta. Respostas inválidas ou falhas de leitura não apagam o cache, e outras contas/despensas são preservadas. Listas planejadas permanecem locais durante esta integração.
+- O usuário informou que o redesenho de categorias e cores estava em uma branch ainda não incorporada. Localizada e trazida `origin/feature/Category`, commit `2e09c2e`, sem criar commit de merge. As categorias vigentes são Laticínios, Grãos e Cereais, Limpeza, Bebidas, Hortifruti, Carnes e Aves, Padaria, Enlatados, Doces e Snacks, Higiene Pessoal e Outros. Cores/traduções/componentes vêm dessa branch. IDs remotos são resolvidos por nome a partir do catálogo, nunca por sua posição. A atualização do catálogo local para versão 14 vem da mesma branch; não é uma migration do banco real.
+- O saldo agregado passa a usar `PATCH /pantries/{pantryId}/products/stock` com `productIds` e `delta`. O cliente calcula o delta a partir do saldo mostrado, não de uma leitura posterior que perderia a intenção do clique. O servidor distribui consumo por data crescente e reposição pela mais recente, sem regra especial em datas iguais.
+- Finalização de lista envia a compra/itens pela rota composta e só depois marca a lista no histórico local. Não existe transação distribuída entre API e estado local da lista. Se o servidor confirmou mas a atualização local falha, avisar para conferir a despensa e não repetir o envio. A integração hospedada de listas e sua recuperação de conclusão ainda são etapas posteriores.
+
 ## Sem tratamento especial para compras no mesmo dia — 1º de dezembro de 2026
 
 O usuário dispensou o tratamento de desempate entre compras do mesmo dia. Para consumo/reposição agregados, manter a prioridade pela data da compra; entre ocorrências com a mesma data, qualquer uma pode ser escolhida, sem garantia por ordem de inserção. Esta decisão substitui a exigência de 1º de novembro e retira esse caso das pendências e bloqueios da integração. Não exige campo novo nem alteração do esquema. O ajuste agregado continua pendente de implementação; a dispensa do desempate não significa que já foi implementado.

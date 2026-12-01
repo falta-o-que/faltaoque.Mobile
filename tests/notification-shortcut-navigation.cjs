@@ -108,24 +108,34 @@ function all(tree, type, result = []) {
 }
 
 const home = harness('src/screens/HomeScreen/index.js');
-const selected = () => all(home.render(), 'QuickActionButton').find((entry) => entry.props.selected)?.props.accessibilityLabel;
-assert.equal(selected(), 'home.action.pantry');
-for (const section of ['settings', 'notifications', 'pantry']) {
+const sectionTypes = {
+    pantry: 'PantrySection', notifications: 'NotificationsScreen', profile: 'ProfileScreen', settings: 'SettingsScreen',
+};
+
+function assertSelectedSection(section) {
+    const tree = home.render();
+    const selected = all(tree, 'QuickActionButton').filter((entry) => entry.props.selected);
+    assert.deepEqual(selected.map((entry) => entry.props.accessibilityLabel), [`home.action.${section}`]);
+    for (const [key, type] of Object.entries(sectionTypes)) {
+        assert.equal(all(tree, type).length, key === section ? 1 : 0, `${key} content follows the selected section`);
+    }
+}
+
+assertSelectedSection('pantry');
+for (const section of ['settings', 'notifications', 'pantry', 'profile']) {
     home.params.section = section;
     home.render();
     assert.equal(home.params.section, undefined, 'handled section should be cleared');
-    assert.equal(selected(), `home.action.${section}`);
+    assertSelectedSection(section);
 }
-home.params.section = 'profile';
-home.render();
-assert.equal(home.params.section, undefined);
-assert.equal(selected(), 'home.action.pantry');
-assert.equal(home.alerts.at(-1)[0], 'auth.profile.updatingTitle');
-all(home.render(), 'QuickActionButton').find((entry) => entry.props.accessibilityLabel === 'home.action.profile').props.onPress();
-assert.equal(home.alerts.length, 2);
-assert.equal(home.alerts.at(-1)[1], 'auth.profile.updatingBody');
-assert.equal(selected(), 'home.action.pantry');
+for (const section of ['pantry', 'notifications', 'settings', 'profile']) {
+    all(home.render(), 'QuickActionButton')
+        .find((entry) => entry.props.accessibilityLabel === `home.action.${section}`).props.onPress();
+    assertSelectedSection(section);
+}
 home.params.section = 'invalid';
 home.render();
-assert.equal(selected(), 'home.action.pantry', 'invalid target must not change selection');
+assertSelectedSection('profile');
+assert.deepEqual(home.alerts, [], 'available sections, including profile, open without an unavailable-feature alert');
+assert.deepEqual(home.calls, [], 'quick actions switch embedded content without navigating away from Home');
 console.log('notification-shortcut-navigation tests passed');

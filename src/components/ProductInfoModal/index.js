@@ -189,7 +189,7 @@ export function ProductInfoModal({visible, product, onDelete, onRequestClose, on
         }
     }
 
-    const categoryKey = CATEGORY_LABELS[draft.category] ? draft.category : 'organicos';
+    const categoryKey = CATEGORY_LABELS[draft.category] ? draft.category : 'outros';
     const displayErrors = Object.fromEntries(Object.entries(errors).map(([field, message]) => [field, PRODUCT_ERROR_KEYS[message] ? t(PRODUCT_ERROR_KEYS[message]) : message]));
     const categoryPanelStyle = {
         opacity: categoryProgress, transform: [{

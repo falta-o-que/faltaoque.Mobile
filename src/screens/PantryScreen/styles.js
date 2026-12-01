@@ -49,6 +49,15 @@ export const CategorySection = styled.View`
     border-bottom-width: 1px;
     border-bottom-color: ${({theme}) => theme.colors.white[400]};
 `;
+export const ProductList = styled.SectionList.attrs(({$empty}) => ({
+    alwaysBounceVertical: true,
+    keyboardShouldPersistTaps: 'handled',
+    contentContainerStyle: {padding: 8, paddingBottom: 24, gap: 20, flexGrow: $empty ? 1 : undefined},
+}))`
+    flex: 1;
+    margin-top: 32px;
+    margin-horizontal: -4px;
+`;
 export const EmptyText = styled.Text`
     max-width: 260px;
     font-family: ${({theme}) => theme.fonts.families.inter.regular};

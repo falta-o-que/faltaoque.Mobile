@@ -82,7 +82,7 @@ import {
 const PERIOD_KEYS = {'30d': '30d', '3m': '3m', '6m': '6m'};
 
 function categoryColor(name, colors) {
-    if (name === 'limpezaHigiene') return colors.white[300];
+
     return colors.tags[name] || colors.tags.outros;
 }
 

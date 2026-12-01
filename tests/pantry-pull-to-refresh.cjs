@@ -15,6 +15,8 @@ const defer = () => {
 function renderHarness(file) {
     const slots = [];
     const pending = [];
+    const productReads = [];
+    const occurrenceReads = [];
     const alerts = [];
     let connectionListener, blocked = false;
     let cursor = 0, focusEffect = null, focusCallback = null, cleanup = null;
@@ -76,6 +78,26 @@ function renderHarness(file) {
             syncDeviceNotifications: async () => ({unreadCount: 0}),
             listNotifications: async () => [],
         },
+        '../../services/productService': {
+            getProductViewPreferences: async () => ({brandGroupingByPresentation: {}, promptedDuplicateCounts: {}}),
+            listProducts(accountId, pantryId) {
+                const read = {...defer(), accountId, pantryId};
+                productReads.push(read);
+                return read.promise;
+            },
+            listProductOccurrences() {
+                const read = defer();
+                occurrenceReads.push(read);
+                return read.promise;
+            },
+            saveProductDuplicatePromptCount: async () => {},
+            updateProductQuantity: async () => {},
+        },
+        '../../domain/productValidation': {PRODUCT_CATEGORIES: ['outros', 'bebidas']},
+        '../../domain/pantryProductGrouping': {
+            getProductPresentationKey: (product) => product.name,
+            hasDistinctBrands: () => false,
+        },
         '../../utils/userErrors': {showUserErrorAlert() {}},
         '../../services/connectivityService': {getConnectionState: () => ({blocked}), subscribeConnection: listener => {connectionListener = listener; return () => {connectionListener = null;};}},
         './styles': components,
@@ -100,10 +122,12 @@ function renderHarness(file) {
     return {
         alerts,
         pending,
+        productReads,
+        occurrenceReads,
         connection(value) { blocked = value; connectionListener?.({blocked}); },
         render() {
             cursor = 0;
-            return module.exports.default({navigation: {navigate() {}, setParams() {}}, route: {params: {}}});
+            return module.exports.default({navigation: {navigate() {}, setParams() {}}, route: {params: {pantryId: 'pantry'}}});
         },
         focus() {
             focusCallback = focusEffect;
@@ -113,6 +137,10 @@ function renderHarness(file) {
         refocus() {
             cleanup?.();
             cleanup = focusCallback();
+        },
+        blur() {
+            cleanup?.();
+            cleanup = null;
         },
     };
 }
@@ -245,6 +273,130 @@ async function testMutationWinsOverPendingList(file) {
     assert.equal(find(tree, 'PantryCard'), null, `${file}: pending refresh must not restore deleted pantry`);
 }
 
+const product = (id, name, category = 'outros', quantity = 1) => ({id, name, category, quantity, unitPrice: 5, occurrenceIds: [id]});
+const displayedProducts = (harness) => find(harness.render(), 'ProductList').props.sections.flatMap((section) => section.data);
+const resolveProducts = (harness, index, items) => {
+    harness.productReads[index].resolve(items);
+    harness.occurrenceReads[index].resolve(items);
+};
+
+async function loadedProducts(items) {
+    const harness = renderHarness('src/screens/PantryScreen/index.js');
+    harness.render();
+    harness.focus();
+    harness.pending[0].resolve([{id: 'pantry', name: 'Despensa'}]);
+    await tick();
+    resolveProducts(harness, 0, items);
+    await tick();
+    return harness;
+}
+
+async function testProductRefreshPreservesFilters() {
+    const oldItems = [product('water', 'Água', 'bebidas', 2), product('rice', 'Arroz')];
+    const harness = await loadedProducts(oldItems);
+    find(harness.render(), 'SearchField').props.onChangeText('agua');
+    findAll(harness.render(), 'CategoryTag').find((tag) => tag.props.category === 'bebidas').props.onSelectionChange();
+    find(harness.render(), 'ProductFilterModal').props.onApply('quantityDesc');
+    const list = find(harness.render(), 'ProductList');
+    const refresh = list.props.onRefresh();
+    list.props.onRefresh();
+    assert.equal(harness.productReads.length, 2, 'repeated pulls share one product read');
+    assert.equal(harness.occurrenceReads.length, 2, 'repeated pulls share one occurrence read');
+    assert.equal(harness.productReads[1].accountId, 'account-1');
+    assert.equal(harness.productReads[1].pantryId, 'pantry');
+    assert.equal(find(harness.render(), 'ProductList').props.refreshing, true);
+    assert.equal(displayedProducts(harness)[0].quantity, 2, 'current products stay visible during refresh');
+    resolveProducts(harness, 1, [product('water', 'Água', 'bebidas', 3), product('water-new', 'Água nova', 'bebidas', 8),
+        product('water-food', 'Água alimento'), product('juice', 'Suco', 'bebidas')]);
+    await refresh;
+    assert.equal(find(harness.render(), 'ProductList').props.refreshing, false);
+    assert.deepEqual(displayedProducts(harness).map((item) => item.id), ['water-new', 'water'],
+        'remote additions and balances appear with the same search, category and ordering');
+    assert.equal(find(harness.render(), 'SearchField').props.value, 'agua');
+    assert.equal(find(harness.render(), 'ProductFilterModal').props.selectedSort, 'quantityDesc');
+    harness.blur();
+}
+
+async function testEmptyProductRefresh() {
+    for (const filtered of [false, true]) {
+        const harness = await loadedProducts(filtered ? [product('rice', 'Arroz')] : []);
+        if (filtered) find(harness.render(), 'SearchField').props.onChangeText('feijao');
+        const list = find(harness.render(), 'ProductList');
+        assert.deepEqual(list.props.sections, []);
+        assert.equal(find(list.props.ListEmptyComponent, 'EmptyText').props.children, filtered ? 'pantry.noneFound' : 'pantry.empty');
+        const refresh = list.props.onRefresh();
+        resolveProducts(harness, 1, [product('beans', 'Feijão')]);
+        await refresh;
+        assert.deepEqual(displayedProducts(harness).map((item) => item.id), ['beans'], 'empty and filtered-empty lists remain refreshable');
+        harness.blur();
+    }
+}
+
+async function testProductRefreshFailureAndRetry() {
+    const harness = await loadedProducts([product('rice', 'Arroz')]);
+    const refresh = find(harness.render(), 'ProductList').props.onRefresh();
+    harness.productReads[1].reject(new Error('offline'));
+    harness.occurrenceReads[1].resolve([]);
+    await refresh;
+    assert.equal(find(harness.render(), 'ErrorText').props.children, 'pantry.loadError');
+    assert.equal(find(harness.render(), 'ProductList'), null, 'failed refresh uses the existing error state');
+    find(harness.render(), 'Retry').props.onPress();
+    harness.render();
+    harness.refocus();
+    harness.pending[1].resolve([{id: 'pantry', name: 'Despensa'}]);
+    await tick();
+    resolveProducts(harness, 2, [product('beans', 'Feijão')]);
+    await tick();
+    assert.deepEqual(displayedProducts(harness).map((item) => item.id), ['beans']);
+    assert.equal(find(harness.render(), 'ProductList').props.refreshing, false);
+    harness.blur();
+}
+
+async function testProductRefreshIgnoresPreviousFocus() {
+    for (const failStaleRead of [false, true]) {
+        const harness = await loadedProducts([product('old', 'Antigo')]);
+        const oldRefresh = find(harness.render(), 'ProductList').props.onRefresh();
+        harness.refocus();
+        harness.pending[1].resolve([{id: 'pantry', name: 'Despensa'}]);
+        await tick();
+        resolveProducts(harness, 2, [product('new', 'Atual')]);
+        await tick();
+        const currentRefresh = find(harness.render(), 'ProductList').props.onRefresh();
+        if (failStaleRead) {
+            harness.productReads[1].reject(new Error('late failure'));
+            harness.occurrenceReads[1].resolve([]);
+        } else resolveProducts(harness, 1, [product('stale', 'Resposta antiga')]);
+        await oldRefresh;
+        assert.deepEqual(displayedProducts(harness).map((item) => item.id), ['new']);
+        assert.equal(find(harness.render(), 'ProductList').props.refreshing, true, 'old completion cannot stop a newer spinner');
+        resolveProducts(harness, 3, [product('latest', 'Mais recente')]);
+        await currentRefresh;
+        assert.deepEqual(displayedProducts(harness).map((item) => item.id), ['latest']);
+        assert.equal(find(harness.render(), 'ProductList').props.refreshing, false);
+        harness.blur();
+    }
+}
+
+async function testProductMutationWinsOverRefresh() {
+    for (const failStaleRead of [false, true]) {
+        const harness = await loadedProducts([product('rice', 'Arroz', 'outros', 1)]);
+        const list = find(harness.render(), 'ProductList');
+        const refresh = list.props.onRefresh();
+        const card = list.props.renderItem({item: list.props.sections[0].data[0]});
+        const mutation = card.props.onIncrement();
+        await tick();
+        resolveProducts(harness, 2, [product('rice', 'Arroz', 'outros', 2)]);
+        await mutation;
+        if (failStaleRead) {
+            harness.productReads[1].reject(new Error('late failure'));
+            harness.occurrenceReads[1].resolve([]);
+        } else resolveProducts(harness, 1, [product('rice', 'Arroz', 'outros', 1)]);
+        await refresh;
+        assert.equal(displayedProducts(harness)[0].quantity, 2, 'an older refresh cannot undo a confirmed stock change');
+        harness.blur();
+    }
+}
+
 (async () => {
     const files = ['src/screens/HomeScreen/index.js', 'src/screens/PantriesScreen/index.js'];
     for (const file of files) {
@@ -253,7 +405,12 @@ async function testMutationWinsOverPendingList(file) {
         await testEmptyState(file);
         await testMutationWinsOverPendingList(file);
     }
-    for (const file of ['src/screens/HomeScreen/styles.js', 'src/screens/PantriesScreen/styles.js']) {
+    await testProductRefreshPreservesFilters();
+    await testEmptyProductRefresh();
+    await testProductRefreshFailureAndRetry();
+    await testProductRefreshIgnoresPreviousFocus();
+    await testProductMutationWinsOverRefresh();
+    for (const file of ['src/screens/HomeScreen/styles.js', 'src/screens/PantriesScreen/styles.js', 'src/screens/PantryScreen/styles.js']) {
         assert.match(fs.readFileSync(file, 'utf8'), /alwaysBounceVertical:\s*true/, `${file}: short and empty lists must be pullable on iOS`);
     }
     console.log('pantry-pull-to-refresh tests passed');

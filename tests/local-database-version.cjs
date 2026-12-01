@@ -28,13 +28,13 @@ async function main() {
   const fresh = await readDatabase();
   assert.equal(Object.hasOwn(fresh, 'users'), false);
   const complete = data.get(databaseKey);
-  assert.equal(JSON.parse(complete).version, 13);
+  assert.equal(JSON.parse(complete).version, 14);
 
   for (const version of [1, 8, 9, 10, 11]) {
     data.set(databaseKey, JSON.stringify({ oldData: ['discarded'] }));
     data.set(versionKey, String(version));
     assert.equal(Object.hasOwn(await readDatabase(), 'users'), false);
-    assert.equal(JSON.parse(data.get(databaseKey)).version, 13);
+    assert.equal(JSON.parse(data.get(databaseKey)).version, 14);
   }
 
   const linked = JSON.parse(JSON.stringify(fresh));
@@ -42,13 +42,13 @@ async function main() {
     id: 'pantry-1', title: 'Despensa', location: null, location_name: null, color_id: 1, share_invite_id: null,
   });
   linked.users_pantries.push({user_id: 'external-user-id', pantry_id: 'pantry-1'});
-  data.set(databaseKey, JSON.stringify({version: 13, tables: linked}));
+  data.set(databaseKey, JSON.stringify({version: 14, tables: linked}));
   data.delete(versionKey);
   assert.deepEqual((await readDatabase()).users_pantries, [{user_id: 'external-user-id', pantry_id: 'pantry-1'}]);
 
   const brokenMembership = JSON.parse(JSON.stringify(linked));
   brokenMembership.users_pantries[0].pantry_id = 'missing-pantry';
-  const brokenMembershipPayload = JSON.stringify({version: 13, tables: brokenMembership});
+  const brokenMembershipPayload = JSON.stringify({version: 14, tables: brokenMembership});
   data.set(databaseKey, brokenMembershipPayload);
   await assert.rejects(readDatabase(), /vínculos locais/);
   assert.equal(data.get(databaseKey), brokenMembershipPayload);
@@ -65,7 +65,7 @@ async function main() {
   }
   const oldCurrent = JSON.stringify(fresh);
   data.set(databaseKey, oldCurrent);
-  data.set(versionKey, '13');
+  data.set(versionKey, '14');
   assert.deepEqual(await readDatabase(), fresh);
   assert.equal(data.get(databaseKey), oldCurrent);
   failWrite = true;
@@ -73,9 +73,9 @@ async function main() {
   assert.equal(data.get(databaseKey), oldCurrent);
   failWrite = false;
   await moduleObject.exports.updateDatabase((db) => ({ ...db, colors: db.colors.map((row, index) => index === 0 ? { ...row, name: 'Changed' } : row) }));
-  assert.equal(JSON.parse(data.get(databaseKey)).version, 13);
+  assert.equal(JSON.parse(data.get(databaseKey)).version, 14);
   assert.equal((await readDatabase()).colors[0].name, 'Changed');
-  data.set(versionKey, '13');
+  data.set(versionKey, '14');
   assert.equal((await readDatabase()).colors[0].name, 'Changed');
   failAfterWrite = true;
   await moduleObject.exports.updateDatabase((db) => ({ ...db, colors: db.colors.map((row, index) => index === 0 ? { ...row, name: 'Saved' } : row) }));

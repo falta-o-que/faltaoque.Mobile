@@ -91,12 +91,12 @@ async function main() {
     [legacySessionKey]: 'api-user',
   });
   const transitioned = await loadDatabase(transitionHarness.storage).readDatabase();
-  assert.equal(JSON.parse(transitionHarness.data.get(databaseKey)).version, 13);
+  assert.equal(JSON.parse(transitionHarness.data.get(databaseKey)).version, 14);
   assert.equal(transitioned.pantries.length, 0);
   assert.equal(transitioned.users_pantries.length, 0);
   assert.equal(transitioned.grocery_lists.length, 0);
   assert.equal(transitioned.colors.length, 12);
-  assert.equal(transitioned.categories.length, 7);
+  assert.equal(transitioned.categories.length, 11);
   assert.equal(transitionHarness.data.get(sessionKey), sessionValue);
   assert.equal(transitionHarness.data.get(legacySessionKey), 'api-user');
   assert.equal(transitionHarness.removals.includes(sessionKey), false);
@@ -107,7 +107,7 @@ async function main() {
     [versionKey]: '12',
   });
   await loadDatabase(legacyHarness.storage).readDatabase();
-  assert.equal(JSON.parse(legacyHarness.data.get(databaseKey)).version, 13);
+  assert.equal(JSON.parse(legacyHarness.data.get(databaseKey)).version, 14);
 
   const invalidTables = JSON.parse(JSON.stringify(v12Tables));
   delete invalidTables.markets;
@@ -126,7 +126,7 @@ async function main() {
   });
   await assertPreservedOnFailure({payload: '{', expectedError: /Não foi possível ler/});
   await assertPreservedOnFailure({
-    payload: JSON.stringify({version: 14, tables: {}}),
+    payload: JSON.stringify({version: 15, tables: {}}),
     expectedError: /versão mais recente/,
   });
   await assertPreservedOnFailure({
