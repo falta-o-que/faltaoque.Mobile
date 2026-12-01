@@ -1,5 +1,14 @@
 # Visão do projeto
 
+## Integração validada em teste geral pelo usuário — 1º de dezembro de 2026
+
+O usuário confirmou que seu teste geral abrangeu também a integração das listas com o backend, e não apenas a remoção do indicador de carregamento acima de Finalizar compra. Relatou que parece estar funcionando perfeitamente. Registrar a integração como validada nesse teste geral, sem manter a validação geral como pendência. Não houve detalhamento dos cenários exercitados; essa confirmação não comprova individualmente concorrência, rollback, falhas de rede, NFC-e repetida, histórico em outro aparelho ou testes automatizados do backend com Java 25. Nenhuma nova execução técnica ou alteração de código foi realizada nesta confirmação.
+
+
+## Listas hospedadas preparadas — 1º de dezembro de 2026
+
+O mobile passou a consultar e gravar listas/itens remotamente; o backend em `../sla` ganhou revisão calculada e conclusão transacional com compra/estoque. O usuário autorizou a migration mínima de `purchase_id` e `completed_at` e o descarte das listas locais de teste. A migration não foi aplicada nem o backend iniciado pelo agente. 52 scripts do mobile passaram; os testes do backend aguardam Java 25 (a máquina tem Java 17). Detalhes, autorização e próximos testes em `current-state.md` e `decisions.md`. Essa etapa substitui o estado anterior de listas exclusivamente locais após ativar o backend compatível.
+
 ## Integração do front e categorias redesenhadas — 1º de dezembro de 2026
 
 Incorporadas as alterações de `origin/feature/Category` (`2e09c2e`): 11 categorias, cores, traduções e uso nos cards/Dashboard. Compras e produtos do mobile agora usam a API pessoal através de um adaptador remoto, incluindo compra manual, NFC-e, edição, exclusão lógica e saldo agregado. Os registros confirmados são projetados no cache local para listas, Dashboard e notificações. O usuário autorizou descartar os dados locais de teste; a substituição de compras/produtos ocorre somente após leitura remota completa e válida, por despensa/conta. Listas planejadas e seu estado ainda são locais.

@@ -1,3 +1,4 @@
+import {complete as completeGroceryList} from './groceryApi';
 import * as api from './inventoryApi';
 import {getSession} from '../repositories/sessionRepository';
 import {readDatabase, updateDatabase, getCategoryId} from '../storage/localDatabase';
@@ -163,7 +164,7 @@ function categoryId(categories, name) {
 }
 
 export function createRemotePurchase({accountId, pantryId, title = 'Compra manual', purchasedAt, market, products,
-    qrCodeId = null, fiscalTotal = null}) {
+    qrCodeId = null, fiscalTotal = null, listId = null, expectedRevision = null, estimatedPrice = null}) {
     return enqueue(accountId, pantryId, async () => {
         await assertAccount(accountId);
         const categories = catalog(await api.listCategories(accountId));
@@ -178,6 +179,17 @@ export function createRemotePurchase({accountId, pantryId, title = 'Compra manua
             const response = await mutate(() => api.createLocation(accountId, {localName: local.local_name, customName: null,
                 cep: local.cep, latitude: local.latitude, longitude: local.longitude}));
             location = marketRow(response).id;
+        }
+        if (listId) {
+            const list = await mutate(() => completeGroceryList(accountId, pantryId, listId, {
+                expectedRevision, estimatedPrice,
+                purchase: items.length || qrCodeId ? {title, purchaseDate: date(String(purchasedAt).slice(0, 10)), location, qrCodeId, fiscalTotal, items} : null,
+            }), {fiscal: Boolean(qrCodeId)});
+            if (list?.id !== listId || list.pantry !== pantryId || list.isActive !== false) {
+                const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; throw error;
+            }
+            await refreshCommitted(accountId, pantryId);
+            return {purchase: list.purchaseId ? {id: list.purchaseId} : null, items: [], list};
         }
         const response = await mutate(() => api.createPurchase(accountId, pantryId, {title,
             purchaseDate: date(String(purchasedAt).slice(0, 10)), location, qrCodeId, fiscalTotal, items}), {fiscal: Boolean(qrCodeId)});

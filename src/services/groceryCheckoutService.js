@@ -94,34 +94,13 @@ async function finalize({
         throw new Error('CHECKOUT_REVIEW_REQUIRED');
     }
     const products = checkoutItems.filter((item) => item.included).map((item) => normalizeCheckoutItem(item, listItemsById));
-    const response = products.length || mode === 'nfce' ? await createRemotePurchase({
-        accountId, pantryId, title: list.name, purchasedAt: date, market,
+    await createRemotePurchase({
+        accountId, pantryId, listId, expectedRevision: list.remoteRevision,
+        estimatedPrice: list.estimatedPrice ?? null,
+        title: list.name, purchasedAt: date, market,
         products, qrCodeId: mode === 'nfce' ? purchase.qrCodeId : null,
         fiscalTotal: mode === 'nfce' ? decimal(purchase.totalAmount) : null,
-    }) : null;
-    try { await updateDatabase((database, localMetadata) => {
-        if (!database.users_pantries.some((row) => row.user_id === accountId && row.pantry_id === pantryId)) {
-            throw new Error('PANTRY_UNAVAILABLE');
-        }
-        const storedList = database.grocery_lists.find((row) => row.id === listId && row.pantry_id === pantryId);
-        if (!storedList || !storedList.is_active) throw new Error('CHECKOUT_LIST_ALREADY_FINISHED');
-        if (!database.grocery_list_products.some((item) => item.grocery_list_id === listId)) {
-            throw new Error('EMPTY_GROCERY_LIST');
-        }
-        const resolved = findOrCreateLocalMarket(database.markets, market ?? null);
-        localMetadata.listCheckout[listId] = {purchaseId: response?.purchase.id ?? null, finishedAt: date};
-        return {
-            ...database,
-            markets: resolved.markets,
-            grocery_lists: database.grocery_lists.map((row) => row.id === listId ? {
-                ...row, market_id: resolved.marketId, location: market?.cep ?? null, is_active: false,
-            } : row),
-        };
-    }); } catch (cause) {
-        if (!response) throw cause;
-        const error = new Error('PRODUCT_REMOTE_COMMITTED');
-        error.remoteCommitted = true;
-        error.cause = cause;
-        throw error;
-    }
+    });
+    try { await listGroceryLists(accountId, pantryId); }
+    catch (cause) { const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; error.cause = cause; throw error; }
 }

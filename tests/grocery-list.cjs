@@ -10,7 +10,7 @@ async function main() {
   const a = await service.addGroceryItem({ ...scope, listId: first.id, name: 'Café', quantity: 2, category: 'bebidas' });
   const b = await service.addGroceryItem({ ...scope, listId: second.id, name: 'Café', quantity: 1, category: 'bebidas' });
   assert.notEqual(a.id, b.id);
-  assert.deepEqual(await service.listGroceryLists('b', 'p'), []);
+  await assert.rejects(service.listGroceryLists('b', 'p'), /PANTRY_UNAVAILABLE/);
   await service.setGroceryItemChecked({ ...scope, listId: first.id, itemId: a.id, checked: true });
   const lists = await service.listGroceryLists('a', 'p');
   assert.equal(lists.find((list) => list.id === first.id).items[0].checked, true);

@@ -56,10 +56,10 @@ async function main() {
     items = [{id: 'item'}];
     storedItems = [{grocery_list_id: 'l'}];
     await service.exports.finalizeGroceryCheckout(input);
-    assert.equal(result.purchases.length, 0);
-    assert.equal(result.pantry_products.length, 0);
-    assert.equal(result.grocery_lists[0].is_active, false);
-    assert.equal(remoteCalls.length, 0);
+    assert.equal(remoteCalls.length, 1);
+    assert.equal(remoteCalls[0].listId, 'l');
+    assert.equal(remoteCalls[0].products.length, 0);
+    assert.equal(writes, 0, 'checkout never writes local completion independently');
     const product = {
         included: true,
         name: 'Leite',
@@ -70,10 +70,10 @@ async function main() {
         listItemId: 'item'
     };
     await service.exports.finalizeGroceryCheckout({...input, items: [product]});
-    assert.equal(result.purchases[0].total_price, 10);
-    assert.equal(result.pantry_products[0].price, 10);
-    assert.equal(result.pantry_products[0].quantity, 2);
-    assert.equal(remoteCalls[0].products[0].totalPrice, 10);
+    assert.equal(projectedPurchases[0].total_price, 10);
+    assert.equal(projectedProducts[0].price, 10);
+    assert.equal(projectedProducts[0].quantity, 2);
+    assert.equal(remoteCalls[1].products[0].totalPrice, 10);
     await assert.rejects(service.exports.finalizeGroceryCheckout({
         ...input, items: [{...product, needsReview: true, requiresReview: true, reviewed: false}]
     }), /CHECKOUT_REVIEW_REQUIRED/);
@@ -83,13 +83,13 @@ async function main() {
     await service.exports.finalizeGroceryCheckout({
         ...input, mode: 'nfce', purchase: {qrCodeId: '123', purchasedAt: '2020-01-01', totalAmount: 25}
     });
-    assert.equal(result.purchases[0].total_price, 25);
-    assert.equal(result.purchases[0].qr_code_id, '123');
-    assert.equal(result.pantry_products.length, 0);
-    assert.equal(writes, 4);
+    assert.equal(projectedPurchases[0].total_price, 25);
+    assert.equal(projectedPurchases[0].qr_code_id, '123');
+    assert.equal(projectedProducts.length, 0);
+    assert.equal(writes, 0);
     remoteFailure = new Error('PRODUCT_REMOTE_OUTCOME_UNKNOWN');
     await assert.rejects(service.exports.finalizeGroceryCheckout({...input, items: [product]}), /PRODUCT_REMOTE_OUTCOME_UNKNOWN/);
-    assert.equal(writes, 4, 'failed remote purchase must not complete the local list');
+    assert.equal(writes, 0, 'failed remote operation must not complete a local list');
     console.log('grocery-checkout tests passed');
 }
 

@@ -28,7 +28,7 @@ const modules = {
         }
     },
     './groceryListService': {listGroceryLists: async () => [{id: 'l', status: 'active', items}]},
-    './remoteInventoryService': {createRemotePurchase: async () => { throw new Error('An empty manual checkout must not create a purchase'); }},
+    './remoteInventoryService': {createRemotePurchase: async (input) => { assert.equal(input.products.length, 0); assert.equal(input.listId, 'l'); writes += 1; return {purchase: null}; }},
 };
 const filename = path.resolve(__dirname, '../src/services/groceryCheckoutService.js');
 const {code} = transformSync(fs.readFileSync(filename, 'utf8'), {
@@ -44,7 +44,6 @@ async function main() {
     const input = {accountId: 'a', pantryId: 'p', listId: 'l', mode: 'manual', dateValue: '2020-01-01', items: []};
     await assert.rejects(service.exports.finalizeGroceryCheckout(input), /EMPTY_GROCERY_LIST/);
     items = [{id: 'item'}];
-    await assert.rejects(service.exports.finalizeGroceryCheckout(input), /EMPTY_GROCERY_LIST/);
     assert.equal(writes, 0);
     storedItems = [{grocery_list_id: 'l'}];
     await service.exports.finalizeGroceryCheckout(input);

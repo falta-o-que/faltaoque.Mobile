@@ -1,6 +1,7 @@
-// Local API simulator. The service contract stays independent from the storage
-// adapter so it can later call the hosted grocery-list endpoints.
+// Hosted grocery-list service: domain validation stays independent from transport.
 import * as Crypto from 'expo-crypto';
+import {readRemoteLists, commitRemoteLists} from './remoteGroceryService';
+import {assertInventorySession} from './remoteInventoryService';
 import {isTodayOrFutureDate, normalizeDateOnly} from '../domain/dateValidation';
 import {normalizeCep} from '../domain/locationValidation';
 import {getCategoryId, getDatabaseLocalMetadata, readDatabase, updateDatabase} from '../storage/localDatabase';
@@ -130,24 +131,56 @@ function writeScope(database, pantryId, lists) {
     };
 }
 
-async function mutateScope(accountId, pantryId, mutate) {
-    const scope = scopeKey(accountId, pantryId);
-    let result;
-    await updateDatabase((database) => {
-        if (!database.users_pantries.some((row) => row.user_id === scope.accountId && row.pantry_id === scope.pantryId)) {
-            throw new Error('Esta despensa não está disponível para sua conta.');
+const remoteTails = new Map();
+async function syncListProjection(accountId, pantryId) {
+    const lists = await readRemoteLists(accountId, pantryId);
+    await updateDatabase(async (database, metadata) => {
+        await assertInventorySession(accountId);
+        if (!database.users_pantries.some(row => row.user_id === accountId && row.pantry_id === pantryId)) throw new Error('PANTRY_UNAVAILABLE');
+        for (const list of lists) {
+            if (database.grocery_lists.some(row => row.id === list.id && row.pantry_id !== pantryId)
+                || list.items.some(item => database.grocery_list_products.some(row => row.id === item.id && !database.grocery_lists.some(parent => parent.id === row.grocery_list_id && parent.pantry_id === pantryId)))) throw new Error('INVALID_API_RESPONSE');
+            if (list.status === 'finished' && list.finishedAt) metadata.listCheckout[list.id] = {purchaseId: list.purchaseId, finishedAt: list.finishedAt};
         }
-        const current = readScope(database, scope.accountId, scope.pantryId);
-        const mutation = mutate(current);
-        result = mutation.result;
-        return writeScope(database, scope.pantryId, mutation.lists);
+        return writeScope(database, pantryId, lists);
     });
-    return result === undefined ? undefined : copy(result);
+    return lists;
+}
+function queueRemoteScope(accountId, pantryId, action) {
+    scopeKey(accountId, pantryId);
+    const key = JSON.stringify([accountId, pantryId]);
+    const operation = (remoteTails.get(key) ?? Promise.resolve()).catch(() => {}).then(action);
+    remoteTails.set(key, operation);
+    operation.finally(() => { if (remoteTails.get(key) === operation) remoteTails.delete(key); }).catch(() => {});
+    return operation;
+}
+async function mutateScope(accountId, pantryId, mutate) {
+    return queueRemoteScope(accountId, pantryId, async () => {
+        const remoteViews = await syncListProjection(accountId, pantryId);
+        const database = await readDatabase();
+        const previous = readScope(database, accountId, pantryId);
+        previous.forEach(list => { list.remoteRevision = remoteViews.find(row => row.id === list.id)?.remoteRevision; });
+        const mutation = mutate(copy(previous));
+        let result;
+        try { result = await commitRemoteLists(accountId, pantryId, previous, mutation.lists, mutation.result); }
+        catch (cause) {
+            if (cause?.status && cause.status < 500) throw cause;
+            const error = new Error('O resultado da alteração é incerto. Atualize as listas antes de tentar novamente.');
+            error.cause = cause; throw error;
+        }
+        try { await syncListProjection(accountId, pantryId); }
+        catch (cause) { const error = new Error('A lista foi salva. Atualize para consultar o resultado, sem repetir o envio.'); error.remoteCommitted = true; error.cause = cause; throw error; }
+        return result;
+    });
 }
 
-export async function listGroceryLists(accountId, pantryId) {
+export function listGroceryLists(accountId, pantryId) {
+    return queueRemoteScope(accountId, pantryId, () => readGroceryLists(accountId, pantryId));
+}
+async function readGroceryLists(accountId, pantryId) {
     const scope = scopeKey(accountId, pantryId);
     await syncRemoteInventory(accountId, pantryId);
+    const remoteViews = await syncListProjection(accountId, pantryId);
     await updateDatabase((database) => {
         if (!database.users_pantries.some((row) => row.user_id === scope.accountId && row.pantry_id === scope.pantryId)) return database;
         const views = readScope(database, scope.accountId, scope.pantryId);
@@ -162,7 +195,7 @@ export async function listGroceryLists(accountId, pantryId) {
         };
     });
     const database = await readDatabase();
-    return copy(readScope(database, scope.accountId, scope.pantryId));
+    return copy(readScope(database, scope.accountId, scope.pantryId).map(list => ({...list, remoteRevision: remoteViews.find(row => row.id === list.id)?.remoteRevision})));
 }
 
 export async function createGroceryList({accountId, pantryId, name, plannedDate, location, market}) {
@@ -182,8 +215,7 @@ export async function createGroceryList({accountId, pantryId, name, plannedDate,
         items: [],
         createdAt: new Date().toISOString()
     };
-    await mutateScope(accountId, pantryId, (lists) => ({lists: [...lists, list], result: list}));
-    return copy(list);
+    return mutateScope(accountId, pantryId, (lists) => ({lists: [...lists, list], result: list}));
 }
 
 export async function updateGroceryList({accountId, pantryId, listId, name, plannedDate, location, market}) {
