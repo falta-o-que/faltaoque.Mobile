@@ -2,6 +2,7 @@
 
 ## Puxar para atualizar os produtos — 1º de dezembro de 2026
 
+- Por solicitação posterior do usuário, os filtros de categoria na tela da despensa aparecem em ordem alfabética pelo nome no idioma ativo, com Outros sempre por último. A ordenação é somente visual; o catálogo e os IDs permanecem os mesmos.
 - A lista de produtos da despensa agora permite puxar para baixo para consultar produtos e saldos pela API. Preserva os cards durante a consulta, além da busca, categorias e ordenação. Lista vazia ou sem resultados continua com área rolável e mensagem apropriada. Estilos da lista foram movidos para o `styles.js` da tela.
 - Gestos repetidos compartilham a consulta em andamento. Respostas de um foco anterior e leituras ultrapassadas por uma atualização mais recente não substituem os produtos confirmados. Falha da consulta atual usa o erro e o botão de tentar novamente existentes; a projeção local continua protegida pela camada remota. Novas ocorrências passam pelo fluxo existente de agrupamento de marcas.
 - Passaram os testes de pull-to-refresh (ampliados para produtos, filtros, vazio, repetição, erro/recuperação, troca de foco e concorrência com alteração de saldo), ciclo de agrupamento, inventário remoto, atalhos da Home e carregamento de despensas. A rodada completa anterior de 51 scripts está registrada abaixo. Sem build ou teste físico nesta etapa; próximo teste no Android é adicionar/alterar um produto em outra sessão e puxar a lista na primeira, também vazia e filtrada. iOS não testado fisicamente. Alterações sem commit.
