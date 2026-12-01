@@ -6,15 +6,19 @@ async function main() {
     let purchaseRows = [];
     let productRows = [];
     let calls = [];
+    const readCalls = [];
     let malformed = false;
     let createFailure = null;
     let afterCreate = null;
     const locations = new Map();
     const categories = [{id: 42, name: 'Bebidas'}, {id: 93, name: 'Outros'}];
     const api = {
-        listCategories: async () => categories,
-        listPurchases: async (_, pantryId) => purchaseRows.filter(row => row.pantryId === pantryId),
-        listPurchaseProducts: async (_, purchaseId) => malformed ? [{id: 'malformed'}] : productRows.filter(row => row.purchase === purchaseId),
+        listCategories: async () => { readCalls.push('categories'); return categories; },
+        listPurchases: async (_, pantryId) => { readCalls.push('purchases'); return purchaseRows.filter(row => row.pantryId === pantryId); },
+        listPurchaseProducts: async (_, purchaseId) => {
+            readCalls.push('products');
+            return malformed ? [{id: 'malformed'}] : productRows.filter(row => row.purchase === purchaseId);
+        },
         createPurchase: async (accountId, pantryId, body) => {
             calls.push({type: 'create', accountId, pantryId, body});
             if (createFailure) throw createFailure;
@@ -76,10 +80,21 @@ async function main() {
     assert.equal(calls[0].body.items[0].category, 42);
     assert.equal(calls[0].body.items[0].totalPrice, 10);
     assert.equal(calls[0].body.location, null);
+    const beforeProjection = readCalls.length;
+    const projection = await products.getProductInventory('a', 'p', {refresh: false});
+    assert.equal(projection.products[0].quantity, 3);
+    assert.equal(projection.occurrences[0].id, created.id);
+    assert.equal(readCalls.length, beforeProjection, 'projecting an already-confirmed mutation sends no extra inventory requests');
+    const beforeFreshRead = readCalls.length;
+    await Promise.all([products.getProductInventory('a', 'p'), products.getProductInventory('a', 'p')]);
+    assert.equal(readCalls.length - beforeFreshRead, 3, 'concurrent fresh snapshots share one remote sync for one purchase');
     await products.updateProductQuantity({accountId: 'a', pantryId: 'p', productIds: [created.id], quantity: 2, previousQuantity: 3});
     assert.deepEqual(calls.find(call => call.type === 'stock').body, {productIds: [created.id], delta: -1});
     assert.equal((await products.listProductOccurrences('a', 'p'))[0].quantity, 2);
     assert.equal((await storage.readDatabase()).purchases.find(row => row.id === 'purchase-1').total_price, 10);
+    const afterStockRead = readCalls.length;
+    assert.equal((await products.getProductInventory('a', 'p', {refresh: false})).products[0].quantity, 2);
+    assert.equal(readCalls.length, afterStockRead, 'post-stock rendering reuses the confirmed balance');
 
     await products.updateProduct({...draft, productId: created.id, quantity: '2', price: '4', priceType: 'unit', expectedQuantity: 2});
     const edit = calls.find(call => call.type === 'edit').body;
@@ -96,8 +111,12 @@ async function main() {
     malformed = false;
     session = {token: 'other-token', account: {id: 'b'}};
     await assert.rejects(inventory.syncRemoteInventory('a', 'p'), /ACCOUNT_MISMATCH/);
+    await assert.rejects(products.getProductInventory('a', 'p', {refresh: false}), /ACCOUNT_MISMATCH/);
     assert.equal(h.data.get('@faltaoque/database'), beforeInvalid);
+    session = null;
+    await assert.rejects(products.getProductInventory('a', 'p', {refresh: false}), /UNAUTHENTICATED/);
     session = {token: 'test-token', account: {id: 'a'}};
+    await assert.rejects(products.getProductInventory('a', 'other', {refresh: false}), /disponível/);
 
     const beforeCategory = calls.length;
     await assert.rejects(products.addProduct({...draft, category: 'hortifruti'}), /CATEGORY_API_UNAVAILABLE/);

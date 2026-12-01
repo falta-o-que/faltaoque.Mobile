@@ -22,6 +22,8 @@ async function assertAccount(accountId) {
     if (session.account?.id !== accountId) throw new Error('ACCOUNT_MISMATCH');
 }
 
+export {assertAccount as assertInventorySession};
+
 function enqueue(accountId, pantryId, operation) {
     const scope = key(accountId, pantryId);
     const result = (tails.get(scope) ?? Promise.resolve()).catch(() => {}).then(operation);

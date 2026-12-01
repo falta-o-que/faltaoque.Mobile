@@ -174,6 +174,11 @@ export async function listProductsByPantry(accountId, pantryId, {brandGroupingBy
     return groupProductOccurrences(occurrences, brandGroupingByPresentation);
 }
 
+export async function readInventoryByPantry(accountId, pantryId, {brandGroupingByPresentation = {}} = {}) {
+    const occurrences = await listProductOccurrences(accountId, pantryId);
+    return {occurrences, products: groupProductOccurrences(occurrences, brandGroupingByPresentation)};
+}
+
 export async function createProductWithPurchase(product, purchase) {
     await updateDatabase((database) => {
         assertPantry(database, product.accountId, product.pantryId);

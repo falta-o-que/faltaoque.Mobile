@@ -99,6 +99,7 @@ function createHarness({occurrences, preferences = {promptedDuplicateCounts: {}}
             getProductViewPreferences: async () => typeof preferencesPromise === 'function' ? preferencesPromise() : preferencesPromise ?? preferences,
             listProducts: async () => [],
             listProductOccurrences: async () => currentOccurrences,
+            getProductInventory: async () => ({products: [], occurrences: currentOccurrences}),
             PANTRY_BRAND_GROUPING: {GROUPED: 'grouped', SEPARATE: 'separate'},
             saveProductDuplicatePromptCount: async (...args) => preferenceWrites.push(['count', ...args]),
             setProductBrandGrouping: async (...args) => preferenceWrites.push(['grouping', ...args]),

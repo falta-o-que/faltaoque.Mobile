@@ -1,5 +1,13 @@
 # Estado atual
 
+## Primeira redução de consultas repetidas — 1º de dezembro de 2026
+
+- A revisão do código encontrou trabalho repetido no fluxo de produtos: a gravação já consultava e confirmava o inventário completo, mas a tela o consultava novamente; depois aguardava a atualização das notificações, que ainda carregava contagens de produtos sem utilizá-las. Isso identifica desperdícios no código, sem comprovar a causa total da lentidão percebida no aparelho.
+- Novo `getProductInventory` retorna cards e ocorrências da mesma leitura da projeção local. Por padrão, sincroniza com a API. Após uma gravação com confirmação remota e atualização local bem-sucedidas, ou ao mudar somente o agrupamento visual, a tela usa `refresh: false` para reaproveitar essa projeção; a sessão é verificada antes e depois da leitura, e o repositório mantém a validação de acesso à despensa. Abrir a tela e puxar para atualizar continuam consultando o servidor.
+- A tela de produtos e as notificações pedem os metadados das despensas com `includeProductCounts: false`, evitando carregar inventários de todas as despensas apenas para obter nome/cor. A Home e os demais consumidores mantêm contagens remotas por padrão. As notificações começam depois da primeira confirmação dos produtos e não prolongam a espera dos botões de gravação; recebem `confirmedPantryId` para reaproveitar o inventário recém-confirmado daquela despensa. Outras despensas e atualizações normais de notificações continuam com leitura remota.
+- **51 scripts passaram, nenhuma falha.** Testes ampliados verificam ausência de requisições extras ao projetar uma gravação confirmada, leitura remota por padrão, compartilhamento de consultas simultâneas, rejeição sem sessão/conta divergente/despensa alheia, ausência de contagem quando não solicitada, manutenção da atualização das demais despensas e liberação do controle de saldo enquanto as notificações aguardam. Pull-to-refresh, erros, troca de foco e agrupamento continuaram passando.
+- Não foram medidos tempos na rede/API ou no aparelho, nem comparadas builds de desenvolvimento e produção. A lentidão geral permanece como pendência de acompanhamento; não atribuir sua causa ao modo de desenvolvimento nem declarar melhora de tempo medida. Ainda há consultas por compra/mercado e atualização global de notificações que podem ser avaliadas com medições. Sem build, ADB, alteração do backend/banco ou commit pelo agente nesta etapa; iOS físico não testado.
+
 ## Validação pelo usuário e lentidão relatada — 1º de dezembro de 2026
 
 - O usuário confirmou que já testou adicionar um produto, sair e reabrir a despensa, verificando a persistência.

@@ -1,5 +1,11 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Reaproveitamento da confirmação de inventário — 1º de dezembro de 2026
+
+A leitura de inventário retorna cards e ocorrências da mesma projeção. Abrir a despensa e puxar para atualizar consultam o servidor. Após adicionar, editar, excluir ou ajustar saldo com confirmação remota e projeção local bem-sucedidas, atualizar a interface a partir dessa projeção, sem repetir a consulta completa. Alterar somente o agrupamento de marcas também usa os registros já confirmados. Validar a sessão na leitura da projeção e preservar a verificação de acesso à despensa.
+
+Carregar metadados de despensas sem contagens de produtos quando o consumidor não utiliza essas contagens. Iniciar a atualização de notificações após carregar os produtos e executá-la sem prolongar a espera dos botões de gravação. Para a despensa recém-confirmada, reutilizar o inventário disponível; manter a leitura remota das demais e das atualizações normais de notificações. Essas medidas não estabelecem cache temporizado nem deduplicação de gravações e não substituem medições de desempenho no aparelho.
+
 ## Atualização manual dos produtos — 1º de dezembro de 2026
 
 Na tela de produtos da despensa, puxar a lista para baixo consulta novamente produtos e saldos da API, incluindo mudanças de outros participantes. Manter busca, categorias e ordenação; permitir o gesto com lista vazia, curta ou sem resultados nos filtros. Mostrar o indicador durante a consulta e compartilhar a requisição entre gestos repetidos. Uma resposta de um foco anterior ou ultrapassada por uma leitura mais recente não deve substituir o estado confirmado. Falhas usam o aviso e a tentativa manual existentes, preservando o cache na camada de integração.

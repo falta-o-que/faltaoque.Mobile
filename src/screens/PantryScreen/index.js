@@ -25,8 +25,7 @@ import {
     assertFiscalNoteUnused,
     deleteProduct,
     getProductViewPreferences,
-    listProducts,
-    listProductOccurrences,
+    getProductInventory,
     PANTRY_BRAND_GROUPING,
     saveProductDuplicatePromptCount,
     setProductBrandGrouping,
@@ -92,9 +91,9 @@ export default function PantryScreen({route, navigation}) {
 
     const isFocusGenerationCurrent = useCallback((generation) => screenFocusedRef.current && focusGenerationRef.current === generation, []);
 
-    const refreshProducts = useCallback(async (groupings = brandGroupingRef.current, generation = focusGenerationRef.current) => {
+    const refreshProducts = useCallback(async (groupings = brandGroupingRef.current, generation = focusGenerationRef.current, {refresh = true} = {}) => {
         const readVersion = ++productsReadVersionRef.current;
-        const [items, occurrences] = await Promise.all([listProducts(account?.id, pantryId, {brandGroupingByPresentation: groupings}), listProductOccurrences(account?.id, pantryId),]);
+        const {products: items, occurrences} = await getProductInventory(account?.id, pantryId, {brandGroupingByPresentation: groupings, refresh});
         if (isFocusGenerationCurrent(generation) && readVersion === productsReadVersionRef.current) {
             setStoredProducts(items);
             productOccurrencesRef.current = occurrences;
@@ -108,7 +107,7 @@ export default function PantryScreen({route, navigation}) {
         await setProductBrandGrouping(account?.id, pantryId, presentationKey, mode);
         if (!isFocusGenerationCurrent(generation)) return;
         brandGroupingRef.current = nextPreferences;
-        await refreshProducts(nextPreferences);
+        await refreshProducts(nextPreferences, generation, {refresh: false});
     }, [account?.id, isFocusGenerationCurrent, pantryId, refreshProducts]);
 
     const promptForDuplicateProducts = useCallback(async (occurrences, generation = focusGenerationRef.current) => {
@@ -244,7 +243,7 @@ export default function PantryScreen({route, navigation}) {
         request.promise = productsPromise.then((occurrences) => {
             if (!isFocusGenerationCurrent(generation) || productOccurrencesRef.current !== occurrences) return;
             scheduleDuplicatePrompt(occurrences, generation);
-            syncDeviceNotifications(account?.id).catch(() => {});
+            syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {});
         }).catch(() => {
             if (isFocusGenerationCurrent(generation) && readVersion === productsReadVersionRef.current) setError(t('pantry.loadError'));
         }).finally(() => {
@@ -253,7 +252,7 @@ export default function PantryScreen({route, navigation}) {
             if (isFocusGenerationCurrent(generation)) setRefreshing(false);
         });
         return request.promise;
-    }, [account?.id, isFocusGenerationCurrent, loading, refreshProducts, scheduleDuplicatePrompt, t]);
+    }, [account?.id, isFocusGenerationCurrent, loading, pantryId, refreshProducts, scheduleDuplicatePrompt, t]);
 
     useFocusEffect(useCallback(() => {
         let active = true;
@@ -262,8 +261,6 @@ export default function PantryScreen({route, navigation}) {
         screenFocusedRef.current = true;
         refreshRequestRef.current = null;
         setRefreshing(false);
-        syncDeviceNotifications(account?.id).catch(() => {
-        });
         setLoading(true);
         setPantry(null);
         setError(null);
@@ -273,10 +270,10 @@ export default function PantryScreen({route, navigation}) {
         setIsScannerOpen(false);
         setIsFilterOpen(false);
         setSelectedProduct(null);
-        Promise.all([listPantries(account?.id), getProductViewPreferences(account?.id, pantryId)]).then(async ([pantries, preferences]) => {
+        Promise.all([listPantries(account?.id, {includeProductCounts: false}), getProductViewPreferences(account?.id, pantryId)]).then(async ([pantries, preferences]) => {
             if (!active) return;
             const groupings = preferences.brandGroupingByPresentation ?? {};
-            const [items, occurrences] = await Promise.all([listProducts(account?.id, pantryId, {brandGroupingByPresentation: groupings}), listProductOccurrences(account?.id, pantryId),]);
+            const {products: items, occurrences} = await getProductInventory(account?.id, pantryId, {brandGroupingByPresentation: groupings});
             if (!active) return;
             const found = pantries.find((item) => item.id === pantryId);
             setPantry(found ?? null);
@@ -285,7 +282,10 @@ export default function PantryScreen({route, navigation}) {
             setStoredProducts(items);
             if (!found) setError(t('pantry.unavailable'));
             setLoading(false);
-            if (found) await promptForDuplicateProducts(occurrences, focusGeneration);
+            if (found) {
+                syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {});
+                await promptForDuplicateProducts(occurrences, focusGeneration);
+            }
         }).catch(() => {
             if (active) setError(t('pantry.loadError'));
         }).finally(() => {
@@ -328,13 +328,14 @@ export default function PantryScreen({route, navigation}) {
 
     const updateQuantity = async (product, quantity) => {
         if (updatingProductIds.includes(product.id)) return;
+        const focusGeneration = focusGenerationRef.current;
         setUpdatingProductIds((current) => [...current, product.id]);
         try {
             await updateProductQuantity({
                 accountId: account?.id, pantryId, productIds: product.occurrenceIds, quantity, previousQuantity: product.quantity,
             });
-            await refreshProducts();
-            await syncDeviceNotifications(account?.id).catch(() => {
+            await refreshProducts(brandGroupingRef.current, focusGeneration, {refresh: false});
+            syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {
             });
         } catch (error) {
             showUserErrorAlert(error, {
@@ -377,8 +378,8 @@ export default function PantryScreen({route, navigation}) {
         const previousOccurrences = productOccurrencesRef.current ?? [];
         await addProduct({...draft, accountId: account?.id, pantryId});
         if (isFocusGenerationCurrent(focusGeneration)) setIsAddOpen(false);
-        const occurrences = await refreshProducts();
-        await syncDeviceNotifications(account?.id).catch(() => {
+        const occurrences = await refreshProducts(brandGroupingRef.current, focusGeneration, {refresh: false});
+        syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {
         });
         if (!isFocusGenerationCurrent(focusGeneration)) return;
         setQuery('');
@@ -398,8 +399,8 @@ export default function PantryScreen({route, navigation}) {
             ...draft, accountId: account?.id, pantryId, productId: selectedProduct.id, expectedQuantity: selectedProduct.quantity,
         });
         if (isFocusGenerationCurrent(focusGeneration)) setSelectedProduct(null);
-        const occurrences = await refreshProducts();
-        await syncDeviceNotifications(account?.id).catch(() => {
+        const occurrences = await refreshProducts(brandGroupingRef.current, focusGeneration, {refresh: false});
+        syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {
         });
         if (!isFocusGenerationCurrent(focusGeneration)) return;
         setSelectedProduct(null);
@@ -425,8 +426,8 @@ export default function PantryScreen({route, navigation}) {
             text: t('pantries.delete'), style: 'destructive', onPress: async () => {
                 try {
                     await deleteProduct({accountId: account?.id, pantryId, productId: selectedProduct.id});
-                    const occurrences = await refreshProducts();
-                    await syncDeviceNotifications(account?.id).catch(() => {
+                    const occurrences = await refreshProducts(brandGroupingRef.current, focusGeneration, {refresh: false});
+                    syncDeviceNotifications(account?.id, {confirmedPantryId: pantryId}).catch(() => {
                     });
                     if (!isFocusGenerationCurrent(focusGeneration)) return;
                     await promptForDuplicateProducts(occurrences, focusGeneration);

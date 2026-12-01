@@ -114,7 +114,7 @@ function selectedColorId(color, idsByHex) {
     return colorId;
 }
 
-async function enrichedRemotePantries(accountId, pantries) {
+async function enrichedRemotePantries(accountId, pantries, {includeProductCounts = true} = {}) {
     const cachedPantries = await listPantriesByAccountId(accountId);
     const cachedById = new Map(cachedPantries.map((pantry) => [pantry.id, pantry]));
     return Promise.all(pantries.map(async (pantry) => {
@@ -122,7 +122,7 @@ async function enrichedRemotePantries(accountId, pantries) {
         return {
             ...pantry,
             locationName: cached?.location === pantry.location ? cached.locationName ?? null : null,
-            productCount: (await listProducts(accountId, pantry.id)).length,
+            ...(includeProductCounts ? {productCount: (await listProducts(accountId, pantry.id)).length} : {}),
             shoppingListCount: cached?.shoppingListCount ?? 0,
         };
     }));
@@ -163,7 +163,7 @@ async function cacheCommittedPantry(accountId, pantry) {
     }
 }
 
-export function listPantries(accountId) {
+export function listPantries(accountId, {includeProductCounts = true} = {}) {
     return enqueuePantryOperation(async () => {
         if (!accountId) return [];
 
@@ -174,7 +174,7 @@ export function listPantries(accountId) {
         const pantries = remotePantryList(rawPantries, accountId, colorsById);
         try {
             await syncRemotePantries({accountId, pantries});
-            return await enrichedRemotePantries(accountId, pantries);
+            return await enrichedRemotePantries(accountId, pantries, {includeProductCounts});
         } catch (error) {
             throw localSyncError(error);
         }

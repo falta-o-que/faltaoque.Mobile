@@ -10,6 +10,7 @@ const colors = [
 ];
 const calls = [];
 const productsByPantry = new Map([['remote-1', [{id: 'one'}, {id: 'two'}]]]);
+let inventoryReadCount = 0;
 let cached = [
     {
         id: 'remote-1', accountId, name: 'Nome anterior', location: '01001000',
@@ -105,7 +106,10 @@ function loadService() {
             clearGroceryListViewPreferences: async () => calls.push('preferences:lists'),
         },
         './productService': {
-            listProducts: async (_accountId, pantryId) => productsByPantry.get(pantryId) ?? [],
+            listProducts: async (_accountId, pantryId) => {
+                inventoryReadCount++;
+                return productsByPantry.get(pantryId) ?? [];
+            },
         },
         './pantryApi': pantryApi,
         '../repositories/pantryRepository': pantryRepository,
@@ -143,6 +147,12 @@ async function main() {
         'the service must return only pantries received from the API');
     assert.deepEqual(calls.slice(0, 2).sort(), ['api:colors', 'api:list']);
     assert.equal(calls.at(-1), 'cache:sync', 'remote cache synchronization must finish before returning');
+
+    const countReads = inventoryReadCount;
+    const metadataOnly = await service.listPantries(accountId, {includeProductCounts: false});
+    assert.equal(metadataOnly[0].name, 'Casa');
+    assert.equal(Object.hasOwn(metadataOnly[0], 'productCount'), false, 'metadata callers do not receive an unconfirmed count');
+    assert.equal(inventoryReadCount, countReads, 'loading pantry metadata must not fetch every pantry inventory');
 
     const syncCount = calls.filter((call) => call === 'cache:sync').length;
     listPantriesImpl = async () => {

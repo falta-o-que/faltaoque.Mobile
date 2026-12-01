@@ -7,6 +7,7 @@ import {
     deleteProduct as removeProduct,
     listProductOccurrences as listRawProductOccurrences,
     listProductsByPantry,
+    readInventoryByPantry,
     updateProduct as saveProduct,
     updateProductQuantity as saveProductQuantity,
 } from '../repositories/remoteProductRepository';
@@ -15,6 +16,11 @@ import {
 } from './pantryProductViewPreferenceService';
 
 export {PANTRY_BRAND_GROUPING};
+
+export async function getProductInventory(accountId, pantryId, options = {}) {
+    const preferences = options.brandGroupingByPresentation ?? (await getPantryProductViewPreferences(accountId, pantryId)).brandGroupingByPresentation;
+    return readInventoryByPantry(accountId, pantryId, {...options, brandGroupingByPresentation: preferences});
+}
 
 export async function listProducts(accountId, pantryId, options = {}) {
     const preferences = options.brandGroupingByPresentation ?? (await getPantryProductViewPreferences(accountId, pantryId)).brandGroupingByPresentation;

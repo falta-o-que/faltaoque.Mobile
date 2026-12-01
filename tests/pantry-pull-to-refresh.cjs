@@ -17,6 +17,8 @@ function renderHarness(file) {
     const pending = [];
     const productReads = [];
     const occurrenceReads = [];
+    const notificationCalls = [];
+    let notificationGate;
     const alerts = [];
     let connectionListener, blocked = false;
     let cursor = 0, focusEffect = null, focusCallback = null, cleanup = null;
@@ -65,8 +67,8 @@ function renderHarness(file) {
         '../../contexts/AppPreferencesContext': {useAppPreferences: () => ({t: (key) => key})},
         '../../navigation/routes': {AUTHENTICATED_ROUTES: {}},
         '../../services/pantryService': {
-            listPantries() {
-                const item = defer();
+            listPantries(accountId, options) {
+                const item = {...defer(), accountId, options};
                 pending.push(item);
                 return item.promise;
             },
@@ -75,13 +77,17 @@ function renderHarness(file) {
             deletePantry: async () => undefined,
         },
         '../../services/notificationService': {
-            syncDeviceNotifications: async () => ({unreadCount: 0}),
+            syncDeviceNotifications: async (accountId, options) => {
+                notificationCalls.push({accountId, options});
+                await notificationGate;
+                return {unreadCount: 0};
+            },
             listNotifications: async () => [],
         },
         '../../services/productService': {
             getProductViewPreferences: async () => ({brandGroupingByPresentation: {}, promptedDuplicateCounts: {}}),
-            listProducts(accountId, pantryId) {
-                const read = {...defer(), accountId, pantryId};
+            listProducts(accountId, pantryId, options) {
+                const read = {...defer(), accountId, pantryId, options};
                 productReads.push(read);
                 return read.promise;
             },
@@ -89,6 +95,13 @@ function renderHarness(file) {
                 const read = defer();
                 occurrenceReads.push(read);
                 return read.promise;
+            },
+            async getProductInventory(accountId, pantryId, options) {
+                const [products, occurrences] = await Promise.all([
+                    mocks['../../services/productService'].listProducts(accountId, pantryId, options),
+                    mocks['../../services/productService'].listProductOccurrences(accountId, pantryId),
+                ]);
+                return {products, occurrences};
             },
             saveProductDuplicatePromptCount: async () => {},
             updateProductQuantity: async () => {},
@@ -124,6 +137,8 @@ function renderHarness(file) {
         pending,
         productReads,
         occurrenceReads,
+        notificationCalls,
+        blockNotifications(promise) { notificationGate = promise; },
         connection(value) { blocked = value; connectionListener?.({blocked}); },
         render() {
             cursor = 0;
@@ -286,6 +301,8 @@ async function loadedProducts(items) {
     harness.focus();
     harness.pending[0].resolve([{id: 'pantry', name: 'Despensa'}]);
     await tick();
+    assert.equal(harness.pending[0].options.includeProductCounts, false, 'the product screen loads pantry metadata without scanning all inventories');
+    assert.equal(harness.notificationCalls.length, 0, 'notification work starts after the visible inventory is confirmed');
     resolveProducts(harness, 0, items);
     await tick();
     return harness;
@@ -304,6 +321,7 @@ async function testProductRefreshPreservesFilters() {
     assert.equal(harness.occurrenceReads.length, 2, 'repeated pulls share one occurrence read');
     assert.equal(harness.productReads[1].accountId, 'account-1');
     assert.equal(harness.productReads[1].pantryId, 'pantry');
+    assert.equal(harness.productReads[1].options.refresh, true, 'pull-to-refresh always fetches the remote inventory');
     assert.equal(find(harness.render(), 'ProductList').props.refreshing, true);
     assert.equal(displayedProducts(harness)[0].quantity, 2, 'current products stay visible during refresh');
     resolveProducts(harness, 1, [product('water', 'Água', 'bebidas', 3), product('water-new', 'Água nova', 'bebidas', 8),
@@ -385,6 +403,7 @@ async function testProductMutationWinsOverRefresh() {
         const card = list.props.renderItem({item: list.props.sections[0].data[0]});
         const mutation = card.props.onIncrement();
         await tick();
+        assert.equal(harness.productReads[2].options.refresh, false, 'post-mutation rendering uses the already-confirmed projection');
         resolveProducts(harness, 2, [product('rice', 'Arroz', 'outros', 2)]);
         await mutation;
         if (failStaleRead) {
@@ -395,6 +414,26 @@ async function testProductMutationWinsOverRefresh() {
         assert.equal(displayedProducts(harness)[0].quantity, 2, 'an older refresh cannot undo a confirmed stock change');
         harness.blur();
     }
+}
+
+async function testProductMutationDoesNotWaitForNotifications() {
+    const harness = await loadedProducts([product('rice', 'Arroz')]);
+    const gate = defer();
+    harness.blockNotifications(gate.promise);
+    const list = find(harness.render(), 'ProductList');
+    const card = list.props.renderItem({item: list.props.sections[0].data[0]});
+    let finished = false;
+    const mutation = card.props.onIncrement().then(() => { finished = true; });
+    await tick();
+    resolveProducts(harness, 1, [product('rice', 'Arroz', 'outros', 2)]);
+    await tick();
+    assert.equal(finished, true, 'stock controls are released while notification scheduling is pending');
+    assert.equal(harness.notificationCalls.at(-1).options.confirmedPantryId, 'pantry');
+    const updatedList = find(harness.render(), 'ProductList');
+    assert.equal(updatedList.props.renderItem({item: updatedList.props.sections[0].data[0]}).props.disabled, false);
+    gate.resolve();
+    await mutation;
+    harness.blur();
 }
 
 (async () => {
@@ -410,6 +449,7 @@ async function testProductMutationWinsOverRefresh() {
     await testProductRefreshFailureAndRetry();
     await testProductRefreshIgnoresPreviousFocus();
     await testProductMutationWinsOverRefresh();
+    await testProductMutationDoesNotWaitForNotifications();
     for (const file of ['src/screens/HomeScreen/styles.js', 'src/screens/PantriesScreen/styles.js', 'src/screens/PantryScreen/styles.js']) {
         assert.match(fs.readFileSync(file, 'utf8'), /alwaysBounceVertical:\s*true/, `${file}: short and empty lists must be pullable on iOS`);
     }

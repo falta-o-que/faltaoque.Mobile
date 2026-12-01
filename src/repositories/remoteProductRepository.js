@@ -1,5 +1,14 @@
 import * as local from './productRepository';
-import {syncRemoteInventory, createRemotePurchase, editRemoteProduct, removeRemoteProduct, adjustRemoteStock} from '../services/remoteInventoryService';
+import {syncRemoteInventory, assertInventorySession, createRemotePurchase, editRemoteProduct, removeRemoteProduct, adjustRemoteStock} from '../services/remoteInventoryService';
+
+export async function readInventoryByPantry(accountId, pantryId, {refresh = true, ...options} = {}) {
+    // Reuse the projection only after a confirmed sync/mutation or a local display preference change.
+    if (refresh) await syncRemoteInventory(accountId, pantryId);
+    else await assertInventorySession(accountId);
+    const inventory = await local.readInventoryByPantry(accountId, pantryId, options);
+    await assertInventorySession(accountId);
+    return inventory;
+}
 
 export async function listProductOccurrences(accountId, pantryId) {
     await syncRemoteInventory(accountId, pantryId);
