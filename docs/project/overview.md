@@ -4,7 +4,7 @@
 
 Incorporadas as alterações de `origin/feature/Category` (`2e09c2e`): 11 categorias, cores, traduções e uso nos cards/Dashboard. Compras e produtos do mobile agora usam a API pessoal através de um adaptador remoto, incluindo compra manual, NFC-e, edição, exclusão lógica e saldo agregado. Os registros confirmados são projetados no cache local para listas, Dashboard e notificações. O usuário autorizou descartar os dados locais de teste; a substituição de compras/produtos ocorre somente após leitura remota completa e válida, por despensa/conta. Listas planejadas e seu estado ainda são locais.
 
-O catálogo local passa à versão 14 trazida pela branch; nenhum esquema ou dado do banco real foi alterado pelo agente. O endereço configurado recusou conexão nesta sessão: validação HTTP/MySQL e Android físico continuam pendentes, assim como builds a cargo do usuário. Estado, limites e resultados dos testes em `current-state.md`.
+O catálogo local passa à versão 14 trazida pela branch; nenhum esquema ou dado do banco real foi alterado pelo agente. A consulta inicial do agente ao endereço configurado recusou conexão; posteriormente, o usuário confirmou no aparelho a persistência do produto ao reabrir a despensa, consumo/reposição/edição com saldo e preço e atualização entre sessões. Também relatou lentidão geral e demora nos retornos, com causa ainda não diagnosticada; a build de desenvolvimento é somente uma hipótese. Demais cenários e limites da validação em `current-state.md`. Builds continuam a cargo do usuário.
 
 ## Continuação mais recente na API pessoal — 1º de dezembro de 2026
 

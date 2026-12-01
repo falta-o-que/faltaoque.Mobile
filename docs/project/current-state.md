@@ -1,11 +1,19 @@
 # Estado atual
 
+## Validação pelo usuário e lentidão relatada — 1º de dezembro de 2026
+
+- O usuário confirmou que já testou adicionar um produto, sair e reabrir a despensa, verificando a persistência.
+- O usuário confirmou que já testou consumir, repor e editar o produto, conferindo saldo e preço.
+- O usuário confirmou que já testou adicionar em outra sessão e puxar para atualizar na primeira. Esses três fluxos deixam de ser pendências de validação; não solicitar a repetição sem uma nova mudança ou um problema específico que a justifique. A confirmação não abrange automaticamente os demais cenários fiscais, falhas, histórico ou plataformas.
+- O usuário relatou demora nos retornos das ações e uma experiência geral lenta no aplicativo. Registrar como pendência de desempenho, ainda sem tempos medidos ou causa diagnosticada. A possível relação com a build de desenvolvimento foi levantada pelo usuário como hipótese, não como conclusão.
+- Na investigação de desempenho, medir o tempo das ações e das consultas, a quantidade de requisições e o trabalho no app para distinguir rede/API, processamento/renderização e possível influência do modo de desenvolvimento. Uma comparação com build de produção depende de uma build disponibilizada pelo usuário; não executar builds automaticamente. Integração hospedada das listas continua pendente, conforme os registros abaixo.
+
 ## Puxar para atualizar os produtos — 1º de dezembro de 2026
 
 - Por solicitação posterior do usuário, os filtros de categoria na tela da despensa aparecem em ordem alfabética pelo nome no idioma ativo, com Outros sempre por último. A ordenação é somente visual; o catálogo e os IDs permanecem os mesmos.
 - A lista de produtos da despensa agora permite puxar para baixo para consultar produtos e saldos pela API. Preserva os cards durante a consulta, além da busca, categorias e ordenação. Lista vazia ou sem resultados continua com área rolável e mensagem apropriada. Estilos da lista foram movidos para o `styles.js` da tela.
 - Gestos repetidos compartilham a consulta em andamento. Respostas de um foco anterior e leituras ultrapassadas por uma atualização mais recente não substituem os produtos confirmados. Falha da consulta atual usa o erro e o botão de tentar novamente existentes; a projeção local continua protegida pela camada remota. Novas ocorrências passam pelo fluxo existente de agrupamento de marcas.
-- Passaram os testes de pull-to-refresh (ampliados para produtos, filtros, vazio, repetição, erro/recuperação, troca de foco e concorrência com alteração de saldo), ciclo de agrupamento, inventário remoto, atalhos da Home e carregamento de despensas. A rodada completa anterior de 51 scripts está registrada abaixo. Sem build ou teste físico nesta etapa; próximo teste no Android é adicionar/alterar um produto em outra sessão e puxar a lista na primeira, também vazia e filtrada. iOS não testado fisicamente. Alterações sem commit.
+- Passaram os testes de pull-to-refresh (ampliados para produtos, filtros, vazio, repetição, erro/recuperação, troca de foco e concorrência com alteração de saldo), ciclo de agrupamento, inventário remoto, atalhos da Home e carregamento de despensas. A rodada completa anterior de 51 scripts está registrada abaixo. O agente não executou build ou teste físico; posteriormente o usuário confirmou o fluxo entre sessões, conforme a atualização acima. Lista vazia/filtrada e iOS físico não tiveram confirmação específica. Alterações desta etapa foram deixadas sem commit.
 
 ## Front integrado e categorias da branch incorporadas — 1º de dezembro de 2026
 
