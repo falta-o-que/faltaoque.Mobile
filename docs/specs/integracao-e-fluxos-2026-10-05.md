@@ -1,5 +1,13 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Backend local: rota composta com o esquema existente — 1º de dezembro de 2026
+
+O usuário determinou que todo trabalho utilize o banco existente, sem alterações de esquema ou novas migrations. Foram retiradas as colunas de identificação/hash de operação e as migrations propostas pelo agente; não foram aplicadas ao banco real.
+
+Implementados no checkout local GET /pantries/{pantryId}/purchases, GET /pantries/{pantryId}/products e POST /pantries/{pantryId}/purchases/manual, com autorização por participação. A criação recebe título, data, localização opcional e itens e grava compra e produtos numa transação. A transação protege contra gravação parcial, mas requisições repetidas podem criar compras distintas; não há deduplicação persistente nem repetição automática após resultado incerto.
+
+O DTO usa unitPrice explicitamente, mantendo a convenção unitária existente na API. Isso não substitui a regra de preço total exato do mobile nem autoriza perda de centavos. O suporte a mercado ausente depende da nulabilidade efetiva da coluna existente, ainda não conferida. Não criar mercado fictício para contornar incompatibilidade. A integração mobile permanece desativada até resolver essas compatibilidades. Ver docs/manual-purchase.md no backend.
+
 ## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
 
 - O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.
