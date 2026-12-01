@@ -44,6 +44,12 @@ hosted through `grocery_lists` and related tables. For NFC-e identity, extract t
 in the QR URL; the backend field and API contract remain unconfirmed. Do not implement the older local-only list or QR
 fingerprint proposals as the target hosted behavior.
 
+## Existing database constraint
+
+Use only the existing database schema for backend and mobile integration work. Do not add or alter tables, columns, indexes, constraints, or migrations. Preserve pre-existing human edits. Do not repurpose fiscal fields to deduplicate manual purchases or promise retry safety without an existing durable mechanism. Surface incompatible requirements instead of changing the schema.
+
+The user handles compilation and builds: do not run standalone compilation/build checks. Continue running relevant automated behavioral tests.
+
 ## Implement mobile code
 
 - Target React Native with Expo SDK 57 and JavaScript. Before writing Expo-dependent code, consult the exact versioned
