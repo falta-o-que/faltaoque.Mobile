@@ -1,8 +1,10 @@
 # Visão do projeto
 
-## Retomada mais recente — 28 de novembro de 2026
+## Retomada mais recente — 1º de dezembro de 2026
 
-Cadastro/login e despensas já usam a API, com sessão no SecureStore. Listas, compras, produtos e Dashboard continuam locais durante a integração gradual. O usuário confirmou HTTPS e cascata na exclusão de despensas e determinou conexão obrigatória para todo o app, inclusive funções ainda locais. O bloqueio global foi implementado e depende de uma nova build com `expo-network` e validação no Android. Para o ponto de parada, arquivos sem commit, testes e próxima verificação, começar pela seção “Ponto de retomada consolidado” de `current-state.md`. As descrições anteriores abaixo são históricas quando divergirem desta atualização.
+Cadastro/login, despensas e perfil (com e-mail bloqueado) já têm integração mobile; sessão segura e renovação de JWT estão implementadas. Compras, produtos, listas e Dashboard continuam locais no mobile. O checkout irmão `../faltaoque.API` que estamos alterando é **a API pessoal, local e de teste do Miguel**, com somente dados de teste. Não representa a API oficial da equipe nem comprova atualização da hospedagem.
+
+Nessa API pessoal foram implementados autorização por despensa, criação transacional de compra manual e contrato de preço total por ocorrência, usando o esquema existente. Nenhuma nova coluna/migration permanece e nenhuma alteração foi aplicada ao banco real. Compilação/build ficam com o usuário. Para retomar em outra máquina, começar por “Handoff para outra máquina” em `current-state.md`. O usuário já sincronizou o código da API e autorizou a sincronização desta documentação nos dois repositórios. Os registros históricos abaixo não substituem esse ponto de parada.
 
 
 Última revisão: 10 de outubro de 2026. Este arquivo resume o produto e aponta para as fontes mantidas no repositório; a implementação está em `current-state.md`, decisões confirmadas em `decisions.md` e requisitos detalhados nos SDDs de `../specs/`.

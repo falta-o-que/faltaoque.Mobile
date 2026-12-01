@@ -1,5 +1,20 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Ambiente das alterações e retomada — 1º de dezembro de 2026
+
+O checkout `../faltaoque.API` é a **API pessoal, local e de teste do Miguel**, com somente dados de teste, conforme confirmação do usuário. Todas as implementações de 1º de dezembro registradas neste SDD referem-se a esse ambiente. Não considerar esses contratos publicados na API oficial da equipe ou disponíveis na hospedagem. O mobile ainda não foi conectado às rotas remotas de compras/produtos.
+
+O trabalho continua usando exclusivamente o esquema existente, sem novas colunas, tabelas, constraints ou migrations. A criação composta oferece transação, sem deduplicação persistente de reenvios manuais. O contrato vigente recebe `items[].totalPrice` e mantém `price` como total da ocorrência. As referências anteriores a `unitPrice` no DTO composto são históricas e foram substituídas.
+
+O handoff para outra máquina está consolidado no início de `../project/current-state.md` e requer obter as branches dos dois repositórios. O usuário sincronizou o código da API em `60aedbf` e autorizou commit/push da documentação posterior. Isso não significa publicação da API oficial ou teste físico. Compilação/build ficam com o usuário.
+
+## Contrato de preços alinhado ao mobile — 1º de dezembro de 2026
+
+O backend local passa a cumprir a semântica do SDD usando os campos existentes: price é o total da ocorrência e total_price é o total da compra. A criação composta recebe items[].totalPrice, preserva esse valor em price e soma os totais na compra. Três unidades por R$ 10 mantêm total de R$ 10; não dividir/arredondar antes de persistir. O unitário é derivado pela quantidade comprada, nunca pelo saldo. As rotas legadas de produto mantêm o nome price, agora total.
+
+O usuário confirmou que o banco possui somente dados de teste. Registros anteriores e mocks com a convenção unitária não foram convertidos nem apagados; validar novas compras. A integração do mobile continua desativada nesta etapa. Nenhuma alteração de esquema/migration, acesso ao banco real ou publicação. Esta entrada substitui a convenção unitária temporária descrita nas etapas anteriores; não resolve por si só as pendências de edição de estoque ou preservação do total fiscal.
+
+
 ## Backend local: rota composta com o esquema existente — 1º de dezembro de 2026
 
 O usuário determinou que todo trabalho utilize o banco existente, sem alterações de esquema ou novas migrations. Foram retiradas as colunas de identificação/hash de operação e as migrations propostas pelo agente; não foram aplicadas ao banco real.

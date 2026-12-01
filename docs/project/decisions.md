@@ -1,5 +1,16 @@
 # Decisões do projeto
 
+## API pessoal de teste e handoff — 1º de dezembro de 2026
+
+- O usuário esclareceu expressamente que a API alterada no checkout irmão `../faltaoque.API` é sua API pessoal, local e de teste. Ela contém apenas dados de teste. As implementações e contratos observados nesse checkout não comprovam atualização da API oficial da equipe, da hospedagem ou do banco implantado.
+- O trabalho nessa API pessoal é autorizado para viabilizar a integração do front, mantendo a proibição de mudanças no esquema. Não alterar automaticamente o ambiente do mobile, publicar mudanças ou tratar o servidor oficial como atualizado.
+- O usuário continuará em outra máquina. O handoff exige levar as alterações do mobile e da API pessoal, que são repositórios separados. Após informar que já havia enviado o código anterior, o usuário autorizou expressamente commit/push da documentação de retomada nos dois repositórios. Não incluir arquivos de ambiente ou segredos. Ponto de parada, branches, testes e próxima validação em `current-state.md`.
+
+## Preço total usando os campos existentes — 1º de dezembro de 2026
+
+O usuário confirmou que o banco utilizado tem somente dados de teste. Para cumprir o SDD sem alterações no esquema, o backend foi alinhado ao preço total por ocorrência: pantry_products.price é o total pago pelo item na compra; purchases.total_price soma esses totais. Quantidade comprada serve para derivar o unitário; saldo não entra no cálculo do total histórico. Na rota composta, o DTO usa totalPrice explicitamente. O nome price das rotas legadas permanece, com a mesma semântica de total. Dados antigos de teste não foram convertidos ou apagados e não devem ser presumidos compatíveis. Essa definição substitui a convenção unitária temporária da implementação anterior.
+
+
 ## Banco existente e validação de compilação — 1º de dezembro de 2026
 
 - O usuário determinou que os ajustes no backend e no mobile utilizem exclusivamente o banco existente. Não adicionar ou alterar tabelas, colunas, índices, constraints ou migrations. As colunas de operação/hash e migrations criadas pelo agente foram retiradas sem aplicação no banco real; alterações humanas anteriores foram preservadas.

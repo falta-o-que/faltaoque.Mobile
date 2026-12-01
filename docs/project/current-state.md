@@ -1,5 +1,39 @@
 # Estado atual
 
+## Handoff para outra máquina — 1º de dezembro de 2026
+
+### Ambientes e restrições vigentes
+
+- O checkout irmão `../faltaoque.API` é a **API pessoal, local e de teste do Miguel**, com somente dados de teste. O trabalho desta sessão não comprova atualização da API oficial da equipe ou da hospedagem. Não apontar automaticamente o mobile para outro ambiente.
+- Usar exclusivamente o banco existente, sem alterações de esquema, novas colunas, tabelas, índices, constraints ou migrations. As propostas `operation_id`/`request_hash` e V4/V5 foram removidas antes de qualquer aplicação no banco real. Não reutilizar campos fiscais para identificar compras manuais.
+- Compilação e builds ficam com o usuário; o agente executa os testes automatizados pertinentes. Não usar ADB para testes. Navbar e ícones permanecem áreas humanas protegidas. Nenhum segredo integra o handoff.
+
+### Ponto de parada e código disponível
+
+- Mobile: branch `feature/APITest`, commit observado antes deste handoff `21df04f` (alinhado à referência local `origin/feature/APITest`). Cadastro/login, despensas, perfil com e-mail bloqueado e sessão segura/renovação já implementados. Compras, produtos, listas e Dashboard continuam locais; o adaptador remoto de compras/produtos ainda não foi ativado.
+- API pessoal: branch `develop`, commit `60aedbf` (`sla`), criado e enviado pelo usuário com o código desta sessão; HEAD alinhado à referência local `origin/develop`. A documentação produzida depois desse commit está sendo sincronizada agora por pedido explícito do usuário.
+- Na API pessoal: autorização por participação nos serviços de compras/produtos; listagens globais restritas a ADMIN; aplicação preparada para localização opcional; consultas por despensa; criação de compra manual e itens numa transação; resposta com `isInPantry`. Rotas novas: `GET /pantries/{pantryId}/purchases`, `GET /pantries/{pantryId}/products` e `POST /pantries/{pantryId}/purchases/manual`.
+- Contrato atual: a criação composta recebe `items[].totalPrice`; `pantry_products.price` e o `price` das rotas legadas representam o total da ocorrência. A compra soma os totais. Três unidades por R$ 10 preservam `price=10.00`; o unitário é derivado pela quantidade comprada. Registros/mocks antigos de teste não foram apagados ou convertidos: validar com compras novas.
+- A transação protege contra gravação parcial, mas não deduplica reenvios após timeout. Não repetir POST automaticamente: consultar e conferir o resultado. O suporte a mercado ausente depende de a coluna existente já aceitar nulo; não conferir isso alterando o esquema nem criar mercado fictício.
+
+### Verificação e próxima etapa concreta
+
+- Última execução: dez testes passaram na API pessoal: `ManualPurchaseServiceTest` (5), `ManualPurchaseTransactionTest` (2), `PurchaseAccessServiceTest` (2) e `PurchaseTotalsTest` (1). Cobrem validação, acesso, mercado ausente, persistência conjunta, rollback em H2 e soma dos totais independente de quantidade/saldo. Não reexecutados apenas por mudanças de documentação.
+- Comando dos testes, com Java 25 disponível: `mvnw.cmd -Dtest=ManualPurchaseServiceTest,ManualPurchaseTransactionTest,PurchaseAccessServiceTest,PurchaseTotalsTest test`. Não houve verificação separada de compilação/build nesta última etapa, acesso ao banco real, validação HTTP/MySQL ou teste físico Android/iOS.
+- Na outra máquina, obter as branches dos **dois repositórios** e ler este handoff e a skill antes de retomar. Configurar o ambiente local privadamente; arquivos de ambiente e credenciais não foram transportados. A documentação técnica da API está em `docs/manual-purchase.md` naquele checkout.
+- Primeiro conferir a API pessoal executada pelo usuário: autenticação e leitura do catálogo, consultas por despensa com duas contas e criação manual nova de três unidades por R$ 10, inclusive sem mercado se a coluna existente permitir. Depois integrar consulta/compra manual no mobile, definindo como listas, contagens, Dashboard e notificações ainda locais consumirão os registros remotos.
+- Android físico: usuário verifica a compra nova, seu total após reabrir/atualizar e perda de conexão durante envio sem repetição automática. iOS não testado fisicamente. Ainda pendentes saldo separado/concorrência, regras de reposição e `finishDate`, preservação do total fiscal e duplicidade NFC-e por despensa.
+- O usuário autorizou commit/push do handoff nos dois repositórios. Os hashes finais dessa sincronização devem ser consultados no Git; os commits acima identificam o código antes dos commits documentais. Nenhum código de execução foi alterado nesta preparação.
+
+## Preços por total da ocorrência — 1º de dezembro de 2026
+
+- O usuário confirmou que o banco contém somente dados de teste. O backend foi alinhado ao SDD sem alterar tabelas, colunas ou migrations: pantry_products.price e a resposta price passam a representar o total da ocorrência. A criação composta recebe items[].totalPrice; o DTO legado mantém o nome price, agora documentado/validado como total. O cálculo da compra soma esses totais sem multiplicar pela quantidade.
+- Caso coberto: três unidades por R$ 10 preservam price=10.00, inclusive após consumir parte do saldo. O unitário é derivado de price / quantity, como já faz o mobile. Não houve arredondamento ou divisão na persistência do total.
+- Dados de teste existentes e mocks V2 não foram apagados nem convertidos; registros criados sob a convenção unitária não devem ser usados para validar o contrato novo. Nenhum acesso ao banco real nesta etapa. Consumidores do backend precisam acompanhar a mudança semântica.
+- Dez testes específicos passaram (compra manual, acesso, validação, persistência/rollback em H2 e regressão de soma de totais com saldo reduzido/zerado). Sem verificação separada de compilação/build, HTTP/MySQL ou teste físico Android/iOS. Sem commit/push.
+- Próximo passo: integrar consulta e compra manual no mobile, definindo o consumo dos dados remotos por listas/Dashboard ainda locais. As pendências de edição/saldo e preservação do total fiscal permanecem; a integração mobile ainda não foi ativada. Esta entrada substitui a convenção unitária registrada nas etapas anteriores.
+
+
 ## Backend local sem alterações de esquema — 1º de dezembro de 2026
 
 - Restrição explícita do usuário: todo ajuste deve usar o banco existente, sem novas colunas, tabelas, índices, constraints ou migrations. Removidas integralmente as colunas propostas para identificar operação, o hash, as migrations V4/V5 e o código/testes de deduplicação que dependiam delas. Nenhuma migration foi aplicada ao banco real.

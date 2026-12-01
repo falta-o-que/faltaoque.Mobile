@@ -44,6 +44,12 @@ hosted through `grocery_lists` and related tables. For NFC-e identity, extract t
 in the QR URL; the backend field and API contract remain unconfirmed. Do not implement the older local-only list or QR
 fingerprint proposals as the target hosted behavior.
 
+## Personal test API and cross-machine handoff
+
+The sibling `../faltaoque.API` checkout is Miguel's personal local test API. Changes there are authorized for experimentation and mobile integration; they do not establish the contract or deployment state of the team's official hosted API. The user confirmed that this test environment contains only test data. Do not assume the hosted API has received these changes, switch the mobile environment automatically, or delete/convert test records without authorization.
+
+For cross-machine handoffs, inspect and record the branch, observed commit, and uncommitted changes in both repositories. The mobile repository alone does not carry changes made in the sibling API checkout. Record the next real HTTP/device check and the difference between automated in-memory tests and target-environment validation. Do not commit, push, copy secrets, or claim synchronization unless explicitly requested and completed.
+
 ## Existing database constraint
 
 Use only the existing database schema for backend and mobile integration work. Do not add or alter tables, columns, indexes, constraints, or migrations. Preserve pre-existing human edits. Do not repurpose fiscal fields to deduplicate manual purchases or promise retry safety without an existing durable mechanism. Surface incompatible requirements instead of changing the schema.
