@@ -1,5 +1,13 @@
 # Visão do projeto
 
+## Continuação mais recente na API pessoal — 1º de dezembro de 2026
+
+A cópia pessoal atual ganhou criação composta manual/fiscal, preço total exato, preservação fiscal, duplicidade por despensa e ajuste concorrente de saldo por ocorrência. O filtro JWT trata assinatura inválida com 401. Tudo usa o esquema existente; compras/produtos do mobile continuam locais e nenhuma implantação foi feita. O ajuste agregado ainda precisa ser implementado; o usuário dispensou tratamento especial de desempate entre compras do mesmo dia. Estado, testes e próxima validação HTTP/MySQL em `current-state.md`.
+
+## Retomada vigente: versão pessoal nesta máquina — 1º de dezembro de 2026
+
+O usuário confirmou nesta retomada que o alvo das correções levantadas na revisão da equipe é sua API pessoal em `../faltaoque.API`. A cópia encontrada nesta máquina não possui `.git`, documentação de compra manual nem os testes/rota composta registrados no handoff anterior. Não presumir que aquele código foi transportado. A primeira correção nesta cópia verifica participação na despensa ao criar/mover compra e permite editar sem mercado. Estado e verificações em `current-state.md`. A API oficial e a configuração do mobile não foram alteradas.
+
 ## Retomada mais recente — 1º de dezembro de 2026
 
 Cadastro/login, despensas e perfil (com e-mail bloqueado) já têm integração mobile; sessão segura e renovação de JWT estão implementadas. Compras, produtos, listas e Dashboard continuam locais no mobile. O checkout irmão `../faltaoque.API` que estamos alterando é **a API pessoal, local e de teste do Miguel**, com somente dados de teste. Não representa a API oficial da equipe nem comprova atualização da hospedagem.

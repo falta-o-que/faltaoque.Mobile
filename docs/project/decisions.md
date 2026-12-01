@@ -1,5 +1,19 @@
 # Decisões do projeto
 
+## Sem tratamento especial para compras no mesmo dia — 1º de dezembro de 2026
+
+O usuário dispensou o tratamento de desempate entre compras do mesmo dia. Para consumo/reposição agregados, manter a prioridade pela data da compra; entre ocorrências com a mesma data, qualquer uma pode ser escolhida, sem garantia por ordem de inserção. Esta decisão substitui a exigência de 1º de novembro e retira esse caso das pendências e bloqueios da integração. Não exige campo novo nem alteração do esquema. O ajuste agregado continua pendente de implementação; a dispensa do desempate não significa que já foi implementado.
+
+## Contratos implementados na continuação pessoal — 1º de dezembro de 2026
+
+Na cópia pessoal atual, a rota composta adotada é `POST /pantries/{pantryId}/purchases/with-items`, com `items[].totalPrice`; NFC-e envia `qrCodeId` e `fiscalTotal` juntos. Os nomes de rotas do handoff antigo não comprovam disponibilidade nesta cópia. O `price` legado também passa a significar total da ocorrência, sem conversão/apagamento dos registros existentes. A edição preserva total fiscal e total de compras com múltiplas ocorrências; somente compra manual de ocorrência única é recalculada. Exclusão de compras é bloqueada para preservar histórico.
+
+O ajuste de saldo implementado é por ocorrência, via `PATCH /products/{id}/stock` com `delta`. O formulário legado exige saldo esperado para detectar conflito e mantém a compra original. Reposição positiva limpa a data de esgotamento e reativa o indicador; exclusão lógica permanece independente. A garantia de concorrência depende dos escritores seguirem o bloqueio da despensa. Não prometer idempotência de compra manual/delta nem ordem de inserção entre compras do mesmo dia: essa ordem não é recuperável pelo esquema observado. Sem mudança de esquema, implantação ou troca de ambiente do mobile.
+
+## Alvo confirmado na retomada: API pessoal — 1º de dezembro de 2026
+
+O usuário confirmou expressamente que devemos continuar em sua API pessoal `C:\Users\49799078814\Documents\tccsolas\faltaoque.API`, aplicando nela os ajustes identificados na revisão do backend da equipe. Esta orientação substitui a escolha anterior de preparar uma cópia separada do ZIP. Não representa autorização de implantação, mudança de ambiente do mobile, alteração do esquema ou commit/push. A cópia local atual não tem metadados Git nem as implementações de compra composta documentadas no handoff antigo; verificar o código efetivamente presente antes de atribuir-lhe aqueles contratos.
+
 ## Autorização para corrigir o backend da equipe em outro chat — 1º de dezembro de 2026
 
 Após receber a revisão do ZIP `faltaoque.API-develop.zip`, o usuário decidiu fazer alterações nesse backend e continuar em outro chat. O alvo passa a ser o código da equipe recebido nesse arquivo, associado ao servidor informado `http://10.105.80.138:8080/`, sem presumir identidade de implantação. O checkout irmão da API pessoal não é o alvo automático. A autorização abrange corrigir código e executar testes pertinentes, mantendo o banco existente sem mudanças de esquema. Não autoriza implantação, alteração automática de ambiente do mobile nem commit/push. Pendências e fonte para retomada estão no início de `current-state.md` e no relatório `../reports/backend-equipe-develop-2026-12-01.md`. Esta é a direção mais recente e prevalece sobre os handoffs anteriores da API pessoal.
@@ -180,6 +194,8 @@ formato inválido devem interromper a leitura/gravação; nunca substituir o his
 conteúdo inválido deve ser explícita e não pode apagar estados de leitura, dispensa, tratamento ou anúncio.
 
 ## 2026-11-01 — Desempate da ocorrência mais recente
+
+Registro histórico: a exigência de desempate por inserção foi substituída pela decisão de 1º de dezembro de 2026, que dispensa tratamento especial para compras do mesmo dia.
 
 Ao exibir um grupo zerado ou aumentar o saldo agregado, escolher a ocorrência da compra mais recente. Como
 `purchase_date`

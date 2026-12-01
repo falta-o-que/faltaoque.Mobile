@@ -1,5 +1,19 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Compras na mesma data sem tratamento especial — 1º de dezembro de 2026
+
+Por decisão do usuário, não haverá tratamento especial de desempate entre compras do mesmo dia. Continuar priorizando a data da compra no consumo/reposição agregados; entre ocorrências com data igual, qualquer uma pode ser escolhida, sem garantir ordem de inserção. Essa regra substitui a exigência anterior de desempate e não impede implementar o ajuste agregado com o esquema existente.
+
+## Compra composta e saldo na cópia pessoal atual — 1º de dezembro de 2026
+
+Implementada nesta cópia a rota `POST /pantries/{pantryId}/purchases/with-items`: criação transacional, `items[].totalPrice` como total exato, localização opcional e, para NFC-e, `qrCodeId` mais `fiscalTotal`. A nota pode ser registrada sem produtos selecionados. A identidade e o total fiscal são preservados nas edições; duplicidade é verificada por despensa, com bloqueio pessimista da linha existente nas gravações desta API. Edições de produto só recalculam total em compra manual com uma ocorrência. Exclusão lógica não altera total e a exclusão de compras é bloqueada.
+
+`PATCH /products/{id}/stock` aplica `delta` à ocorrência sob o mesmo bloqueio, sem alterar quantidade comprada/preço. Zero marca esgotamento; saldo positivo reativa o indicador e limpa a data. A edição absoluta exige `expectedCurrentQuantity`, retorna 409 se o saldo mudou e não permite mover a ocorrência para outra compra. Não há deduplicação de compra manual/delta nem mudança no esquema. O ajuste agregado ainda não foi implementado, mas não exige tratamento especial entre compras do mesmo dia, conforme decisão posterior do usuário. A API oficial, o banco implantado e a integração mobile não foram alterados; validação HTTP/MySQL e física permanece pendente.
+
+## Retomada na versão pessoal — 1º de dezembro de 2026
+
+O usuário confirmou que os ajustes da revisão do backend da equipe serão aplicados em sua API pessoal `../faltaoque.API`. Essa confirmação substitui o alvo separado descrito abaixo. Na cópia atual, sem metadados Git e sem a rota composta do handoff histórico, foi implementada a autorização por participação na criação e na mudança de despensa de uma compra; edição com mercado ausente também passa a ser aceita no serviço. Ainda não há criação conjunta transacional, preço total exato, preservação fiscal ou controle de concorrência confirmados nesta cópia. Não ativar escrita remota do mobile com base nos registros históricos de outra cópia. Nenhuma mudança de esquema ou implantação faz parte desta retomada.
+
 ## Próxima implementação: backend da equipe — 1º de dezembro de 2026
 
 O usuário autorizou corrigir o backend recebido em `faltaoque.API-develop.zip` e retomar em outro chat. O servidor informado é `http://10.105.80.138:8080/`. Os registros abaixo sobre a API pessoal não comprovam implementações nesse backend. Antes de ativar a escrita remota no mobile, corrigir autorização de criação/mudança de despensa, gravação conjunta transacional, total exato sem perda de centavos e preservação do total fiscal, duplicidade de NFC-e por despensa, reposição e consistência de saldo concorrente. Manter o esquema existente; não criar migrations ou campos. A forma técnica deverá ser conferida no checkout da equipe, sem portar automaticamente as soluções da API pessoal. Evidências estáticas em `../reports/backend-equipe-develop-2026-12-01.md` e handoff prioritário em `../project/current-state.md`. As correções ainda não foram implementadas nem publicadas no backend da equipe.
@@ -101,8 +115,8 @@ aplicada no banco hospedado.
   `purchases.total_price` representa o total da compra.
 - O front soma o saldo dos registros equivalentes da despensa. Ao reduzir o saldo agregado, o backend consome primeiro o
   registro da compra mais antiga que ainda tenha saldo; ao aumentar pelo controle de estoque, acrescenta ao registro da
-  compra mais recente. Como `purchase_date` guarda somente o dia, compras na mesma data usam a ordem de inserção como
-  desempate: a primeira é a mais antiga e a última, a mais recente. Alterações simultâneas de participantes devem ser
+  compra mais recente. Compras na mesma data não têm tratamento especial de desempate: qualquer ocorrência dessa data
+  pode ser escolhida, sem garantia por ordem de inserção. Alterações simultâneas de participantes devem ser
   aplicadas de forma consistente pelo backend, e o front exibe o saldo confirmado pela API.
 - Produtos em embalagens ou apresentações diferentes não são somados. Marcas diferentes são registros distintos. A
   preferência local por despensa pode juntá-las ou separá-las visualmente sem fundir registros. Separadas, cada

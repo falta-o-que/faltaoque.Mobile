@@ -1,5 +1,30 @@
 # Estado atual
 
+## Compras no mesmo dia: desempate dispensado — 1º de dezembro de 2026
+
+O usuário confirmou que não haverá tratamento especial para compras no mesmo dia. Manter a prioridade por data no consumo/reposição agregados e permitir qualquer ocorrência entre datas iguais, sem exigir ordem de inserção. Esse caso deixa de ser pendência ou bloqueio. O ajuste agregado ainda precisa ser implementado; a API atual continua com ajuste por ocorrência. Atualizados memory bank, SDD, skill e documentação da API pessoal; nenhuma mudança em código de execução ou esquema nesta correção documental.
+
+## Continuação: compra composta, fiscal, saldo e JWT na API pessoal — 1º de dezembro de 2026
+
+- Alvo mantido: a cópia pessoal `../faltaoque.API`, sem metadados Git. Não é a API oficial implantada. A URL e os serviços de compras/produtos do mobile continuam inalterados e locais. Nenhuma migration, tabela, coluna, índice ou constraint foi alterada; nenhum dado real foi acessado.
+- Nova rota `POST /pantries/{pantryId}/purchases/with-items`: compra e produtos numa transação, mercado opcional, `items[].totalPrice` preservado em `pantry_products.price`. Total manual é a soma dos itens. NFC-e recebe `qrCodeId` de 44 dígitos e `fiscalTotal`, inclusive com nenhum item selecionado, e preserva o total fiscal na edição/consumo/exclusão lógica dos produtos.
+- Duplicidade fiscal agora é por despensa. Criação, mudança de despensa e escrita de produto tomam bloqueio pessimista na linha existente da despensa em READ_COMMITTED; mudanças de despensa travam origem/destino em ordem estável. Essa coordenação não cria constraint nem protege escritores externos que ignorem o protocolo. Compras acessíveis não podem mais ser excluídas por DELETE, conforme o SDD de preservação do histórico.
+- Nova rota `PATCH /products/{id}/stock` recebe `delta` inteiro não zero e devolve saldo confirmado por ocorrência, sem redefinir quantidade comprada/preço. Zero marca esgotamento; reposição positiva reativa `isInPantry` e limpa `finishDate`. `PUT /products/{id}` passa a exigir `expectedCurrentQuantity` para rejeitar saldo desatualizado com 409 e mantém a ocorrência na compra original. Esse campo não é uma versão geral da entidade. Exclusão lógica preserva os totais históricos.
+- O preço legado `price` passa a significar total da ocorrência; consumidores antigos e registros de teste unitários não foram convertidos. Edição só recalcula total de compra manual com uma ocorrência; compras com múltiplas ocorrências e fiscais preservam o total. Adição manual soma o item novo sem reprecificar os anteriores. Não repetir gravações após timeout: a compra manual e o delta não têm deduplicação persistida.
+- Log enviado pelo usuário mostrou `SignatureException` escapando de `SecurityFilter`. Corrigido para JSON 401 em token inválido/vencido ou usuário inexistente, sem expor credenciais. Necessário novo login na API pessoal após trocar de backend/chave; nenhuma chave ou arquivo de ambiente foi modificado. Assinaturas são verificadas normalmente.
+- Verificação final: `mvnw.cmd -Dtest=PurchaseContractTest,PurchaseAccessServiceTest,SecurityFilterTest test` passou com Java 25: **27 testes, nenhuma falha/erro** (16 de contrato H2, 5 de acesso e 6 do filtro JWT). Inclui regressões das rotas legadas e preservação de histórico. H2 é dependência somente de teste e usa banco temporário isolado, sem Flyway/aplicação/ambiente real. Nenhuma verificação separada de build/compilação foi executada.
+- Ajuste agregado entre ocorrências ainda pendente de implementação, sem exigir desempate entre compras do mesmo dia por decisão posterior do usuário. A rota de saldo implementada atua por ocorrência. Listas/conclusão hospedada e integração do mobile continuam pendentes.
+- Próxima validação real com o servidor iniciado pelo usuário: login novo; duas contas; compra manual de três unidades por R$ 10 sem mercado; rollback; NFC-e repetida na mesma/outra despensa; concorrência em MySQL; esgotamento/reposição. Android físico pendente e iOS não testado fisicamente. Contrato detalhado e comando dos testes em [docs/purchases-and-stock.md da API pessoal](../../../faltaoque.API/docs/purchases-and-stock.md). Sem implantação ou commit/push.
+
+## Retomada na API pessoal desta máquina — 1º de dezembro de 2026
+
+- Confirmação atual do usuário: aplicar os ajustes da revisão da equipe na **sua API pessoal** `../faltaoque.API`. Esta é a direção vigente; a seção anterior sobre preparar checkout separado do ZIP fica histórica.
+- Mobile encontrado limpo na branch `feature/APITest`, HEAD `c17fef1b46d6fd1f68ed12266b31f0fe5a8627ad`. A cópia da API não contém `.git`; não há branch/commit verificáveis nem comparação com mudanças humanas via Git. Também não contém `docs/manual-purchase.md`, a rota composta ou os testes registrados no handoff antigo. Não apagar/substituir esta cópia nem tratá-la como sincronizada com `60aedbf`.
+- Primeiro ajuste aplicado nesta cópia: `PurchaseService` verifica participação na despensa de destino antes de criar ou mover uma compra, usando a consulta existente. Falta de participação retorna 403 antes de verificar identidade fiscal na criação ou alterar a compra na edição. A consulta autenticada da compra de origem permanece obrigatória. Edição também aceita localização nula, como a criação já aceitava.
+- Verificação: `mvnw.cmd -Dtest=PurchaseAccessServiceTest test` passou com Java 25: cinco testes, nenhuma falha/erro. Cobre criação negada/permitida, origem inacessível, destino inacessível sem mutação e movimentação permitida sem mercado. Sem acesso ao banco real, teste HTTP ou dispositivo. Não executada verificação separada de compilação/build; Maven compila como parte necessária do teste.
+- Pendências nesta cópia: compra composta transacional, preço total exato e preservação fiscal, NFC-e por despensa com concorrência, reposição e consumo concorrente. A criação ainda usa consulta global de QR e os totais ainda multiplicam preço por quantidade; não usar o contrato antigo da API pessoal como se estivesse presente. Próximo incremento: implementar criação composta e semântica de total com testes de rollback antes de integrar escrita no mobile.
+- Sem mudanças de esquema/migrations, URL do aplicativo, implantação ou commit/push. Compilação/build continuam com o usuário. Android e iOS não foram testados fisicamente.
+
 ## Retomada prioritária em outro chat: alterar o backend da equipe — 1º de dezembro de 2026
 
 - Direcionamento mais recente: o usuário autorizou fazer alterações no backend da equipe e pediu registrar o contexto para continuar em outro chat. **O próximo trabalho é corrigir o backend da equipe recebido no ZIP**, antes de integrar a escrita de compras/produtos no mobile. O handoff anterior da API pessoal abaixo é histórico e não define o alvo desta retomada.
@@ -533,6 +558,8 @@ sugestões no Android com histórico volumoso. iOS não foi testado fisicamente.
   scripts automatizados `.cjs` passaram; nenhum teste via ADB foi executado. Validação física não realizada.
 
 ## Desempate de compras na mesma data — 1º de novembro de 2026
+
+Registro histórico: tratamento especial dispensado pelo usuário em 1º de dezembro de 2026; não constitui requisito ou validação pendente da integração atual.
 
 - B34 corrigido no fluxo local: ao empatar a data de compra, a ordem de inserção define qual compra é a mais recente.
   Cards agrupados sem saldo exibem essa ocorrência e o aumento pelo contador acrescenta unidades nela. Validação
