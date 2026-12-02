@@ -1,6 +1,6 @@
 export default {
     "pt-BR": {
-        "sharing.title": "Compartilhar despensa",
+        "sharing.title": "Compartilhar",
         "sharing.members": "Participantes",
         "sharing.empty": "Só você participa desta despensa.",
         "sharing.you": "Você",
@@ -43,7 +43,7 @@ export default {
         "sharing.removeHint": "Ao remover alguém, o código de convite vigente é invalidado."
     },
     "en": {
-        "sharing.title": "Share pantry",
+        "sharing.title": "Share",
         "sharing.members": "Participants",
         "sharing.empty": "Only you are in this pantry.",
         "sharing.you": "You",
@@ -86,7 +86,7 @@ export default {
         "sharing.removeHint": "Removing a participant revokes the current invitation code."
     },
     "es": {
-        "sharing.title": "Compartir despensa",
+        "sharing.title": "Compartir",
         "sharing.members": "Participantes",
         "sharing.empty": "Solo tú participas en esta despensa.",
         "sharing.you": "Tú",

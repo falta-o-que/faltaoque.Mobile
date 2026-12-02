@@ -21,7 +21,7 @@ export function PantryCard({
             <DetailRow>
                 <Label>{t('pantryCard.pantry')}:</Label>
                 <QuantityBadge>
-                    <QuantityText>{t(productCount === 1 ? 'pantryCard.productOne' : 'pantryCard.productMany', {count: productCount})}</QuantityText>
+                    <QuantityText accessibilityLabel={productCount == null ? t('common.loading') : undefined}>{productCount == null ? '—' : t(productCount === 1 ? 'pantryCard.productOne' : 'pantryCard.productMany', {count: productCount})}</QuantityText>
                 </QuantityBadge>
             </DetailRow>
             <DetailRow>

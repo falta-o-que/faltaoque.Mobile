@@ -11,6 +11,7 @@ const colors = [
 const calls = [];
 const productsByPantry = new Map([['remote-1', [{id: 'one'}, {id: 'two'}]]]);
 let inventoryReadCount = 0;
+let inventoryGate = null;
 let cached = [
     {
         id: 'remote-1', accountId, name: 'Nome anterior', location: '01001000',
@@ -108,6 +109,7 @@ function loadService() {
         './productService': {
             listProducts: async (_accountId, pantryId) => {
                 inventoryReadCount++;
+                if (inventoryGate) await inventoryGate;
                 return productsByPantry.get(pantryId) ?? [];
             },
         },
@@ -153,6 +155,17 @@ async function main() {
     assert.equal(metadataOnly[0].name, 'Casa');
     assert.equal(Object.hasOwn(metadataOnly[0], 'productCount'), false, 'metadata callers do not receive an unconfirmed count');
     assert.equal(inventoryReadCount, countReads, 'loading pantry metadata must not fetch every pantry inventory');
+
+    const gate = deferred();
+    inventoryGate = gate.promise;
+    let initial;
+    const progressive = service.listPantries(accountId, {onPantriesReady: (value) => { initial = value; }});
+    for (let i = 0; i < 20 && !initial; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(initial?.[0].name, 'Casa');
+    assert.equal(initial?.[0].productCount, null, 'an unconfirmed count must not appear as zero');
+    gate.resolve();
+    assert.equal((await progressive)[0].productCount, 2);
+    inventoryGate = null;
 
     const syncCount = calls.filter((call) => call === 'cache:sync').length;
     listPantriesImpl = async () => {

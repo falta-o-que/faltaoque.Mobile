@@ -163,7 +163,7 @@ async function cacheCommittedPantry(accountId, pantry) {
     }
 }
 
-export function listPantries(accountId, {includeProductCounts = true} = {}) {
+export function listPantries(accountId, {includeProductCounts = true, onPantriesReady} = {}) {
     return enqueuePantryOperation(async () => {
         if (!accountId) return [];
 
@@ -174,6 +174,10 @@ export function listPantries(accountId, {includeProductCounts = true} = {}) {
         const pantries = remotePantryList(rawPantries, accountId, colorsById);
         try {
             await syncRemotePantries({accountId, pantries});
+            if (includeProductCounts && onPantriesReady) {
+                const initial = await enrichedRemotePantries(accountId, pantries, {includeProductCounts: false});
+                onPantriesReady(initial.map(pantry => ({...pantry, productCount: null})));
+            }
             return await enrichedRemotePantries(accountId, pantries, {includeProductCounts});
         } catch (error) {
             throw localSyncError(error);

@@ -91,9 +91,15 @@ export function HomeScreen({navigation, route}) {
         }
         setPantriesError(null);
 
+        let receivedPantries = false;
         const request = {
             version,
-            promise: pantryService.listPantries(account?.id),
+            promise: pantryService.listPantries(account?.id, {onPantriesReady: (items) => {
+                if (!pantriesFocused.current || pantriesLoadVersion.current !== version) return;
+                receivedPantries = true;
+                setPantries(items);
+                setPantriesLoading(false);
+            }}),
         };
         pantriesLoadInFlight.current = request;
 
@@ -106,7 +112,7 @@ export function HomeScreen({navigation, route}) {
             })
             .catch(() => {
                 if (pantriesFocused.current && pantriesLoadVersion.current === version) {
-                    if (!refresh) setPantries([]);
+                    if (!refresh && !receivedPantries) setPantries([]);
                     setPantriesError(t('home.loadPantriesError'));
                 }
             })

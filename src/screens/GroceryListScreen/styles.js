@@ -71,16 +71,21 @@ export const RoundButton = styled.TouchableOpacity.attrs({activeOpacity: 0.75})`
   opacity: ${({$disabled}) => $disabled ? 0.5 : 1};
 `;
 
-export const ListScroll = styled.ScrollView.attrs({
+export const ListScroll = styled.FlatList.attrs({
     showsVerticalScrollIndicator: false,
     removeClippedSubviews: false,
-    contentContainerStyle: {paddingTop: 20, paddingHorizontal: 20, paddingBottom: 28, gap: 20},
+    contentContainerStyle: {paddingTop: 20, paddingHorizontal: 20, paddingBottom: 28},
 })`
     flex: 1;
 `;
 
 export const ListSection = styled.View`
     gap: 16px;
+    margin-bottom: ${({$collapsed}) => $collapsed ? 20 : 16}px;
+`;
+
+export const ListRow = styled.View`
+    margin-bottom: ${({$last}) => $last ? 20 : 9}px;
 `;
 
 export const ListHeading = styled.View`
@@ -222,10 +227,6 @@ export const IconButton = styled.TouchableOpacity.attrs({activeOpacity: 0.7})`
 `;
 
 export const Chevron = styled(Animated.View)``;
-
-export const ItemStack = styled.View`
-  gap: 9px;
-`;
 
 export const SelectionBar = styled.View`
   flex-direction: row;

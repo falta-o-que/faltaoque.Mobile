@@ -17,6 +17,18 @@ function remotePantryRow(database, existingPantry, pantry) {
 export async function listPantriesByAccountId(accountId) {
     const database = await readDatabase();
     const pantryIds = new Set(database.users_pantries.filter((row) => row.user_id === accountId).map((row) => row.pantry_id));
+    const purchasePantries = new Map(database.purchases.map((purchase) => [purchase.id, purchase.pantry_id]));
+    const productCounts = new Map();
+    for (const product of database.pantry_products) {
+        const pantryId = purchasePantries.get(product.purchase_id);
+        if (!product.is_deleted && product.is_in_pantry && pantryIds.has(pantryId)) {
+            productCounts.set(pantryId, (productCounts.get(pantryId) ?? 0) + 1);
+        }
+    }
+    const listCounts = new Map();
+    for (const list of database.grocery_lists) {
+        if (list.is_active && pantryIds.has(list.pantry_id)) listCounts.set(list.pantry_id, (listCounts.get(list.pantry_id) ?? 0) + 1);
+    }
     return database.pantries.filter((row) => pantryIds.has(row.id)).map((pantry) => ({
         id: pantry.id,
         accountId,
@@ -24,8 +36,8 @@ export async function listPantriesByAccountId(accountId) {
         location: pantry.location,
         locationName: pantry.location_name,
         color: resolveColor(database, pantry.color_id)?.hex_code,
-        productCount: database.pantry_products.filter((product) => !product.is_deleted && product.is_in_pantry && database.purchases.some((purchase) => purchase.id === product.purchase_id && purchase.pantry_id === pantry.id)).length,
-        shoppingListCount: database.grocery_lists.filter((list) => list.pantry_id === pantry.id && list.is_active).length,
+        productCount: productCounts.get(pantry.id) ?? 0,
+        shoppingListCount: listCounts.get(pantry.id) ?? 0,
     }));
 }
 

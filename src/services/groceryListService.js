@@ -186,7 +186,7 @@ async function readGroceryLists(accountId, pantryId) {
         const views = readScope(database, scope.accountId, scope.pantryId);
         const estimates = new Map(views
             .filter((list) => list.status === 'active')
-            .map((list) => [list.id, estimateGroceryListPrices(database, list).estimatedPrice]));
+            .map((list) => [list.id, list.estimatedPrice]));
         if ([...estimates].every(([id, price]) => database.grocery_lists.find((list) => list.id === id)?.estimated_price === price)) return database;
         return {
             ...database, grocery_lists: database.grocery_lists.map((list) => estimates.has(list.id) ? {

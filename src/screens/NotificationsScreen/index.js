@@ -68,14 +68,6 @@ export default function NotificationsScreen({navigation, route, onUnreadCountCha
         setError(null);
         closeNotification();
 
-        syncDeviceNotifications(account?.id)
-            .then(({permissionGranted}) => {
-                if (active) setNotificationsPermissionGranted(permissionGranted);
-            })
-            .catch(() => {
-                if (active) setNotificationsPermissionGranted(false);
-            });
-
         listNotifications(account?.id)
             .then((items) => {
                 if (active) {
@@ -95,6 +87,14 @@ export default function NotificationsScreen({navigation, route, onUnreadCountCha
                     notificationLoadInProgress.current = false;
                     setLoading(false);
                 }
+                if (!active) return;
+                syncDeviceNotifications(account?.id)
+                    .then(({permissionGranted}) => {
+                        if (active) setNotificationsPermissionGranted(permissionGranted);
+                    })
+                    .catch(() => {
+                        if (active) setNotificationsPermissionGranted(false);
+                    });
             });
 
         return () => {

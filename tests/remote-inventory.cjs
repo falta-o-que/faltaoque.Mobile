@@ -10,6 +10,7 @@ async function main() {
     let malformed = false;
     let createFailure = null;
     let afterCreate = null;
+    let locationGate = null;
     const locations = new Map();
     const categories = [{id: 42, name: 'Bebidas'}, {id: 93, name: 'Outros'}];
     const api = {
@@ -38,7 +39,7 @@ async function main() {
             locations.set(row.id, row);
             return row;
         },
-        getLocation: async (_, id) => locations.get(id),
+        getLocation: async (_, id) => { if (locationGate) await locationGate; return locations.get(id); },
         updateProduct: async (_, id, body) => {
             calls.push({type: 'edit', body});
             const row = productRows.find(row => row.id === id);
@@ -88,6 +89,20 @@ async function main() {
     const beforeFreshRead = readCalls.length;
     await Promise.all([products.getProductInventory('a', 'p'), products.getProductInventory('a', 'p')]);
     assert.equal(readCalls.length - beforeFreshRead, 3, 'concurrent fresh snapshots share one remote sync for one purchase');
+    locations.set('market', {id: 'market', localName: 'Mercado', cep: '04046400', latitude: -23.6, longitude: -46.6});
+    purchaseRows[0].location = 'market';
+    let releaseLocation;
+    locationGate = new Promise(resolve => { releaseLocation = resolve; });
+    const beforeParallel = readCalls.length;
+    const pendingSync = inventory.syncRemoteInventory('a', 'p');
+    for (let i = 0; i < 20 && !readCalls.slice(beforeParallel).includes('products'); i++) await new Promise(resolve => setImmediate(resolve));
+    const productStarted = readCalls.slice(beforeParallel).includes('products');
+    releaseLocation();
+    await pendingSync;
+    locationGate = null;
+    assert.equal(productStarted, true, 'product requests start while the market request is pending');
+    purchaseRows[0].location = null;
+    locations.delete('market');
     await products.updateProductQuantity({accountId: 'a', pantryId: 'p', productIds: [created.id], quantity: 2, previousQuantity: 3});
     assert.deepEqual(calls.find(call => call.type === 'stock').body, {productIds: [created.id], delta: -1});
     assert.equal((await products.listProductOccurrences('a', 'p'))[0].quantity, 2);

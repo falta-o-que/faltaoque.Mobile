@@ -94,16 +94,20 @@ async function sync(accountId, pantryId) {
     await assertAccount(accountId);
     const [rawPurchases, rawCategories] = await Promise.all([api.listPurchases(accountId, pantryId), api.listCategories(accountId)]);
     const categories = catalog(rawCategories);
-    if (!Array.isArray(rawPurchases) || new Set(rawPurchases.map(row => row?.id)).size !== rawPurchases.length) throw invalid();
+    if (!Array.isArray(rawPurchases) || rawPurchases.some(row => !validId(row?.id)) || new Set(rawPurchases.map(row => row.id)).size !== rawPurchases.length) throw invalid();
     const locationIds = [...new Set(rawPurchases.map(row => row?.location).filter(value => value != null))];
     if (locationIds.some(value => !validId(value))) throw invalid();
-    const markets = new Map(await Promise.all(locationIds.map(async id => [id, marketRow(await api.getLocation(accountId, id), id)])));
-    const purchases = rawPurchases.map(row => purchaseRow(row, pantryId, markets));
-    const rawProducts = (await Promise.all(purchases.map(async purchase => {
+    const [marketEntries, productGroups] = await Promise.all([
+        Promise.all(locationIds.map(async id => [id, marketRow(await api.getLocation(accountId, id), id)])),
+        Promise.all(rawPurchases.map(async purchase => {
         const items = await api.listPurchaseProducts(accountId, purchase.id);
         if (!Array.isArray(items)) throw invalid();
         return items.map(item => ({raw: item, row: productRow(item, purchase.id, categories)}));
-    }))).flat();
+        })),
+    ]);
+    const markets = new Map(marketEntries);
+    const purchases = rawPurchases.map(row => purchaseRow(row, pantryId, markets));
+    const rawProducts = productGroups.flat();
     if (new Set(rawProducts.map(item => item.row.id)).size !== rawProducts.length) throw invalid();
     await updateDatabase(async (database, localMetadata) => {
         await assertAccount(accountId);

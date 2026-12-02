@@ -4,7 +4,7 @@ import {Platform} from 'react-native';
 
 import {translate} from '../localization';
 import {listPantries} from './pantryService';
-import {getProductInventory, listProductOccurrences, listProducts} from './productService';
+import {getProductInventory} from './productService';
 
 const CHANNEL_ID = 'pantry-alerts';
 const PREFERENCES_KEY = '@faltaoque/app-preferences:v1';
@@ -158,10 +158,7 @@ async function loadNotificationState(accountId, {confirmedPantryId} = {}) {
     const [pantries, metadata, language] = await Promise.all([listPantries(accountId, {includeProductCounts: false}), readMetadata(accountId), preferredLanguage(),]);
     const today = localDateKey();
     const byPantry = await Promise.all(pantries.map(async (pantry) => {
-        const {occurrences, products} = pantry.id === confirmedPantryId
-            ? await getProductInventory(accountId, pantry.id, {refresh: false})
-            : await Promise.all([listProductOccurrences(accountId, pantry.id), listProducts(accountId, pantry.id)])
-                .then(([occurrences, products]) => ({occurrences, products}));
+        const {occurrences, products} = await getProductInventory(accountId, pantry.id, {refresh: pantry.id !== confirmedPantryId});
         const eligibleOccurrences = occurrences
             .filter((product) => Number(product.quantity) > 0 && product.expirationDate)
             .map((product) => buildExpirationNotification(pantry, product, language));

@@ -63,6 +63,7 @@ const modules = {
         listProducts: async () => { freshProductReads++; return [{id: 'product', name: 'Produto', quantity: 0}]; },
         getProductInventory: async (accountId, pantryId, options) => {
             confirmedReads.push({accountId, pantryId, options});
+            if (options.refresh) freshProductReads++;
             return {occurrences: [], products: [{id: 'product', name: 'Produto', quantity: 0}]};
         },
     },
@@ -106,13 +107,13 @@ async function main() {
     const beforeConfirmedSync = freshProductReads;
     otherPantries = [{id: 'another-pantry', name: 'Outra'}];
     await syncDeviceNotifications('a', {confirmedPantryId: 'pantry-a'});
-    assert.deepEqual(confirmedReads.at(-1), {accountId: 'a', pantryId: 'pantry-a', options: {refresh: false}});
-    assert.equal(freshProductReads - beforeConfirmedSync, 2, 'other pantries still fetch fresh occurrences and products');
+    assert.ok(confirmedReads.some(read => read.accountId === 'a' && read.pantryId === 'pantry-a' && read.options.refresh === false));
+    assert.equal(freshProductReads - beforeConfirmedSync, 1, 'other pantries fetch one fresh inventory');
     assert.equal(pantryOptions.at(-1).includeProductCounts, false, 'notifications do not request unused pantry product counts');
     otherPantries = [];
     const beforeDefaultSync = freshProductReads;
     await syncDeviceNotifications('a');
-    assert.equal(freshProductReads - beforeDefaultSync, 2, 'ordinary notification refreshes still query the remote inventory');
+    assert.equal(freshProductReads - beforeDefaultSync, 1, 'ordinary notification refreshes still query the remote inventory');
 
     const existingMetadata = JSON.stringify({
         readIds: ['previously-read'], handledById: {}, dismissedIds: ['dismissed'], announcedIds: []
