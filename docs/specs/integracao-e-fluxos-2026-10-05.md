@@ -1,5 +1,15 @@
 # SDD — integração e fluxos definidos até 10 de outubro de 2026
 
+## Perfil implantado e recuperação de senha adiada — 2 de dezembro de 2026
+
+Miguel confirmou que as correções de edição de perfil/e-mail já chegaram ao backend na nuvem; essa implantação deixa de ser pendência. O hash implantado não foi conferido pelo agente. A recuperação de senha permanece adiada por decisão do usuário, aguardando serviço de envio de e-mail/SMTP; manter o aviso de indisponibilidade atual.
+
+## Validação compartilhada — 2 de dezembro de 2026
+
+Prioridade confirmada por Miguel: validar a atualização automática da mesma lista com duas contas em dois aparelhos, incluindo alterações próximas, edição aberta, troca de tela e reconexão; conferir também a contagem de listas ativas nos cards de Home e Despensas. A implementação consulta revisões a cada seis segundos com a tela em foco e o app ativo e pausa durante edição/operações; não garante atualização instantânea ou fusão automática de gravações concorrentes. Investigar falhas relatadas antes de alterar código. A API roda na nuvem, sem confirmação do commit implantado.
+
+Convite, entrada e visualização de produtos/listas já funcionaram no teste relatado. Cancelamento, saída e remoção seguem pendentes de validação individual. A ordenação de despensas por data foi adiada pelo usuário. Roteiro e resultados desta rodada em [Validação compartilhada](../reports/validacao-compartilhada-2026-12-02.md).
+
 ## Compartilhamento de despensas — 1º de dezembro de 2026
 
 ### Interface aprovada para continuidade

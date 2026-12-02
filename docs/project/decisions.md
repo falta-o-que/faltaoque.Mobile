@@ -1,5 +1,13 @@
 # Decisões do projeto
 
+## 2026-12-02 — Recuperação de senha adiada e perfil implantado
+
+Miguel decidiu deixar a recuperação de senha pendente por enquanto, aguardando um serviço de envio de e-mail/SMTP. Preservar o aviso de indisponibilidade existente, sem iniciar o fluxo agora. Confirmou também que o backend na nuvem já recebeu as correções de edição de perfil/e-mail; não manter essa implantação como pendência. Essa confirmação não identifica por si só o hash implantado nem comprova todos os cenários funcionais.
+
+## 2026-12-02 — Prioridade de validação e ordenação adiada
+
+Miguel decidiu continuar pela validação da lista compartilhada em dois aparelhos, incluindo atualização automática, concorrência, edição aberta, navegação e reconexão, além da contagem de listas nos cards. Registrar os relatos e investigar qualquer falha antes de alterar código. Cancelamento de convite, saída e remoção de participante exigem validação individual; convite, entrada e visualização já funcionaram no teste relatado. A ordenação de despensas por data fica para depois e não deve ser retomada nesta etapa. A API roda na nuvem, mas o commit do checkout não comprova a implantação. Não fazer commit, push ou deploy sem pedido explícito.
+
 ## 2026-12-02 — Identidade da sessão e edição de e-mail
 
 Miguel autorizou a desconexão de usuários que tenham tokens antigos. Novos tokens identificam a conta pelo ID estável e o backend resolve o e-mail atual a cada requisição. A edição de e-mail deve manter a sessão ativa; o mobile só a envia quando a sessão indica suporte do backend ao novo contrato. Tokens antigos exigem novo login após a atualização do servidor. Não há mudança de esquema. O servidor precisa ser atualizado antes da validação no app.

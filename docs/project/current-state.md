@@ -1,5 +1,25 @@
 # Estado atual
 
+## Revisão do front — 2 de dezembro de 2026
+
+Por pedido de Miguel, revisadas as camadas do front e executados os 59 scripts existentes: todos passaram. Dez cenários adicionais com dados sintéticos reproduziram bugs de edição/conclusão de listas compartilhadas, revisão fiscal ambígua agrupada, atualização automática após resposta descartada, contagem do card após editar a despensa, mercado com mesmo CEP, comparação mensal do Dashboard, preferências concorrentes, precisão no agrupamento de medidas e navegação tardia de notificação após troca de conta. Evidências, prioridades e pontos do código em [Revisão do front](../reports/scan-front-2026-12-02.md). Alguns achados de auditorias anteriores continuam reproduzíveis; não tratá-los como corrigidos apenas porque a suíte existente passou.
+
+Nenhum código de execução foi alterado nesta revisão. Não houve acesso à API na nuvem, leitura de ambientes/segredos, build, commit, push ou deploy. Sem teste físico Android/iOS ou inspeção visual renderizada. Próxima correção recomendada: preservar/conferir a revisão que originou o formulário de edição e a revisão de compra, antes de usar a revisão recém-consultada para salvar/concluir.
+
+## Perfil implantado e recuperação de senha adiada — 2 de dezembro de 2026
+
+Miguel confirmou que o backend na nuvem já recebeu as correções de edição de perfil/e-mail. A implantação dessas correções deixa de ser pendência; a confirmação é do usuário, sem nova verificação HTTP pelo agente e sem identificação independente do hash implantado. Isso não equivale a um relato de execução de todos os cenários funcionais.
+
+A recuperação de senha fica pendente por decisão do usuário, aguardando o serviço de envio de e-mail/SMTP. Manter o aviso atual de indisponibilidade e não iniciar essa implementação nesta etapa.
+
+## Retomada em outra máquina — 2 de dezembro de 2026
+
+Retomada neste checkout para validação guiada com duas contas, antes de qualquer alteração de código. Git observado: mobile `feature/APITest`, HEAD `28332c6`; API em `../sla`, `develop`, HEAD `e98a795`. Ambos estavam sem alterações locais e alinhados às respectivas referências locais de `origin`; não foi feito fetch e isso não confirma sincronização atual com o servidor Git nem implantação. Miguel informa que a API roda na nuvem e posteriormente confirmou a implantação das correções de perfil/e-mail, conforme registro acima; o hash implantado não foi verificado pelo agente. Esta observação substitui as descrições históricas de checkouts ausentes e API executada pela IDE.
+
+Primeiro teste solicitado: mesma lista aberta e expandida nos dois aparelhos, marcar/desmarcar em A observando B e depois em B observando A, sem atualizar manualmente. Relato físico desta rodada ainda pendente. Próximos cenários: alterações próximas, edição aberta, troca de tela/segundo plano e reconexão; contagem de listas ativas nos cards de Home e Despensas; cancelamento de convite, saída e remoção de participante individualmente. Convite, entrada e visualização de produtos/listas já funcionaram no teste anterior relatado por Miguel. A melhora ao adicionar, remover e ajustar quantidades de produtos foi novamente confirmada por ele; não é uma medição de desempenho. Ordenação de despensas por data adiada por decisão do usuário.
+
+Roteiro, critérios e resultados desta rodada: [Validação compartilhada](../reports/validacao-compartilhada-2026-12-02.md). Não alterar código com base em hipótese antes de investigar uma falha relatada. Nenhum arquivo de ambiente ou segredo foi lido ou copiado para este registro; nenhum build, commit, push ou deploy foi executado.
+
 ## Atualização automática das listas compartilhadas — 2 de dezembro de 2026
 
 Miguel pediu que duas pessoas possam acompanhar a mesma lista no mercado sem puxar para atualizar. A tela verifica as revisões no servidor a cada seis segundos enquanto está em foco e o app está ativo; só recarrega a projeção quando alguma revisão muda. A verificação usa a API atual de documentos, que retorna os documentos completos, sem WebSocket ou alteração de backend. A atualização pausa durante operações, edição, exclusão, histórico e painel de sugestões, e ignora respostas atrasadas. Falhas preservam o último estado; o próximo ciclo ou atualização manual pode tentar de novo. Testes automatizados de revisão, conflitos, sessão e leitura remota passaram; testar fisicamente com duas contas, marcações simultâneas, mudança de tela, reconexão e carga real de rede. A atualização não é instantânea nem garante resolução automática de edições simultâneas. Sem build ou deploy.
