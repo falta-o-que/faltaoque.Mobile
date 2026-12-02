@@ -9,7 +9,7 @@ export const Screen = styled(SafeAreaView)`
 export const Content = styled.View`
     flex: 1;
     align-items: center;
-    padding: 42px 20px 0;
+    padding: ${({$profileKeyboard}) => $profileKeyboard ? 0 : 42}px 20px 0;
 `;
 
 export const GreetingRow = styled.View`

@@ -9,6 +9,7 @@ function harness(file) {
     const calls = [];
     const alerts = [];
     const params = {};
+    const keyboardEvents = {};
     const navigation = {
         navigate: (...args) => calls.push(args), setParams: (values) => Object.assign(params, values),
     };
@@ -41,6 +42,7 @@ function harness(file) {
         },
         'react/jsx-runtime': {jsx: node, jsxs: node, Fragment: 'Fragment'},
         'react-native': {
+            Keyboard: {isVisible: () => false, addListener: (event, callback) => { keyboardEvents[event] = callback; return {remove() { delete keyboardEvents[event]; }}; }},
             ActivityIndicator: 'ActivityIndicator', Alert: {
                 alert(...args) { alerts.push(args); }
             }
@@ -87,7 +89,7 @@ function harness(file) {
         throw new Error(`Unexpected import: ${name}`);
     }, module, module.exports);
     return {
-        calls, alerts, params, render() {
+        calls, alerts, params, keyboardEvents, render() {
             cursor = 0;
             const tree = module.exports.default({navigation, route: {params}});
             while (effects.length) effects.shift()();
@@ -136,6 +138,16 @@ for (const section of ['pantry', 'notifications', 'settings', 'profile']) {
 home.params.section = 'invalid';
 home.render();
 assertSelectedSection('profile');
+home.keyboardEvents.keyboardDidShow();
+let keyboardTree = home.render();
+assert.equal(all(keyboardTree, 'ProfileScreen').length, 1);
+assert.equal(all(keyboardTree, 'GreetingRow').length, 0);
+assert.equal(all(keyboardTree, 'Navbar').length, 0);
+assert.equal(all(keyboardTree, 'Content')[0].props.$profileKeyboard, true);
+home.keyboardEvents.keyboardDidHide();
+keyboardTree = home.render();
+assert.equal(all(keyboardTree, 'GreetingRow').length, 1);
+assert.equal(all(keyboardTree, 'Navbar').length, 1);
 assert.deepEqual(home.alerts, [], 'available sections, including profile, open without an unavailable-feature alert');
 assert.deepEqual(home.calls, [], 'quick actions switch embedded content without navigating away from Home');
 console.log('notification-shortcut-navigation tests passed');

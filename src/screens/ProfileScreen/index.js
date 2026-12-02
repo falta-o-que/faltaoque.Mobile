@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Alert, Animated, Easing} from 'react-native';
+import {Alert, Animated, Easing, Keyboard} from 'react-native';
 
 import {AngleIcon, EmailIcon, EyeClosedIcon, EyeIcon, UserIcon} from '../../assets/icons/export';
 import AnimatedDropdown from '../../components/AnimatedDropdown';
@@ -42,7 +42,36 @@ export default function ProfileScreen() {
     const [errors, setErrors] = useState({});
     const [isSaving, setIsSaving] = useState(false);
     const saveInFlight = useRef(false);
+    const scrollRef = useRef(null);
+    const focusedInput = useRef(null);
+    const scrollFrame = useRef(null);
+    const scrollToFocusedInputRef = useRef(null);
     const colorChevronProgress = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        const scrollToFocusedInput = () => {
+            if (scrollFrame.current != null) cancelAnimationFrame(scrollFrame.current);
+            scrollFrame.current = requestAnimationFrame(() => {
+                scrollFrame.current = null;
+                if (focusedInput.current != null) {
+                    scrollRef.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(focusedInput.current, 24, true);
+                }
+            });
+        };
+        const subscription = Keyboard.addListener('keyboardDidShow', scrollToFocusedInput);
+        scrollToFocusedInputRef.current = scrollToFocusedInput;
+        return () => {
+            subscription.remove();
+            if (scrollFrame.current != null) cancelAnimationFrame(scrollFrame.current);
+            scrollToFocusedInputRef.current = null;
+        };
+    }, []);
+
+    const handleInputFocus = (event) => {
+        focusedInput.current = event.target;
+        if (Keyboard.isVisible()) scrollToFocusedInputRef.current?.();
+    };
+    const handleInputBlur = () => { focusedInput.current = null; };
 
     useEffect(() => {
         setName(account?.name ?? '');
@@ -129,7 +158,7 @@ export default function ProfileScreen() {
 
     return (<ProfileSection>
         <KeyboardArea>
-            <FormScroll>
+            <FormScroll ref={scrollRef}>
                 <ScreenSectionHeading color={account?.avatarColor} showMarker={false}
                                       title={t('auth.profile.title')}/>
                 <Form>
@@ -137,6 +166,8 @@ export default function ProfileScreen() {
                         accessibilityLabel={t('auth.common.name')}
                         autoComplete="name"
                         error={errors.name}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         onChangeText={(value) => {
                             updateField('name', value);
                             setName(value);
@@ -203,6 +234,8 @@ export default function ProfileScreen() {
                         autoCapitalize="none"
                         autoComplete="new-password"
                         error={errors.password}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         onChangeText={(value) => {
                             updateField('password', value);
                             setPassword(value);
@@ -220,6 +253,8 @@ export default function ProfileScreen() {
                         autoCapitalize="none"
                         autoComplete="new-password"
                         error={errors.passwordConfirmation}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         onChangeText={(value) => {
                             updateField('passwordConfirmation', value);
                             setPasswordConfirmation(value);

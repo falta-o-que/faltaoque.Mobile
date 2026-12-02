@@ -2,7 +2,7 @@ import {getConnectionState, subscribeConnection} from '../../services/connectivi
 import {useCallback, useEffect, useRef, useState} from 'react';
 import * as Notifications from 'expo-notifications';
 import {useFocusEffect} from '@react-navigation/native';
-import {ActivityIndicator, Alert, RefreshControl} from 'react-native';
+import {ActivityIndicator, Alert, Keyboard, RefreshControl} from 'react-native';
 
 import Navbar from '../../components/Navbar';
 import {JoinPantryModal} from '../../components/PantrySharing';
@@ -61,6 +61,7 @@ export function HomeScreen({navigation, route}) {
         key: 'profile', label: t('home.action.profile'), text: t('home.action.profile'), icon: UserIcon
     }, {key: 'settings', label: t('home.action.settings'), text: t('home.action.settingsShort'), icon: SettingsIcon},];
     const [selectedAction, setSelectedAction] = useState('pantry');
+    const [keyboardVisible, setKeyboardVisible] = useState(false);
     const [isCreatePantryModalOpen, setIsCreatePantryModalOpen] = useState(false);
     const [isJoinOpen, setIsJoinOpen] = useState(false);
     const [selectedPantry, setSelectedPantry] = useState(null);
@@ -75,6 +76,13 @@ export function HomeScreen({navigation, route}) {
     const pantriesFocused = useRef(false);
     const pantriesLoadVersion = useRef(0);
     const pantriesLoadInFlight = useRef(null);
+
+    useEffect(() => {
+        const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+        const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+        setKeyboardVisible(Keyboard.isVisible());
+        return () => { show.remove(); hide.remove(); };
+    }, []);
 
     const loadPantries = useCallback(({refresh = false} = {}) => {
         if (!pantriesFocused.current) return Promise.resolve();
@@ -313,7 +321,8 @@ export function HomeScreen({navigation, route}) {
     };
 
     return (<Screen edges={['top', 'right', 'left']}>
-        <Content>
+        <Content $profileKeyboard={selectedAction === 'profile' && keyboardVisible}>
+            {!(selectedAction === 'profile' && keyboardVisible) ? <>
             <GreetingRow><Avatar $color={account?.avatarColor}/><GreetingText><Greeting numberOfLines={1}
                                                                                         ellipsizeMode="tail">{account?.name ? t('home.greeting', {name: account.name}) : t('home.greetingFallback')}</Greeting><Subtitle>{t('home.subtitle')}</Subtitle></GreetingText></GreetingRow>
             <Section>
@@ -330,6 +339,7 @@ export function HomeScreen({navigation, route}) {
                     />))}
                 </QuickActions>
             </Section>
+            </> : null}
             {selectedAction === 'pantry' ? (<PantrySection>
                 <PantryList refreshControl={<RefreshControl
                     refreshing={pantriesRefreshing}
@@ -400,7 +410,7 @@ export function HomeScreen({navigation, route}) {
             pantryName={selectedPantry?.name}
             visible={Boolean(selectedPantry)}
         />
-        <Navbar activeItem="profile" onItemChange={handleNavbarItemChange}/>
+        {!(selectedAction === 'profile' && keyboardVisible) ? <Navbar activeItem="profile" onItemChange={handleNavbarItemChange}/> : null}
     </Screen>);
 }
 
