@@ -178,11 +178,13 @@ export function createRemotePurchase({accountId, pantryId, title = 'Compra manua
             category: categoryId(categories, product.category)}));
         if (items.some(item => !int(item.quantity) || item.quantity < 1 || !money(item.totalPrice))) throw new Error('INVALID_FISCAL_ITEM');
         let location = null;
+        let confirmedMarket = null;
         if (market) {
             const local = marketRow({...market, id: 'selected-market'}, 'selected-market');
             const response = await mutate(() => api.createLocation(accountId, {localName: local.local_name, customName: null,
                 cep: local.cep, latitude: local.latitude, longitude: local.longitude}));
-            location = marketRow(response).id;
+            confirmedMarket = marketRow(response);
+            location = confirmedMarket.id;
         }
         if (listId) {
             const list = await mutate(() => completeGroceryList(accountId, pantryId, listId, {
@@ -201,11 +203,28 @@ export function createRemotePurchase({accountId, pantryId, title = 'Compra manua
             || !Array.isArray(response.items) || response.items.length !== items.length) {
             const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; throw error;
         }
-        const snapshot = await refreshCommitted(accountId, pantryId);
-        if (!snapshot.purchases.some(row => row.id === response.purchase.id)
-            || response.items.some(item => !snapshot.rawProducts.some(stored => stored.raw.id === item.id
-                && stored.raw.purchase === response.purchase.id))) {
-            const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; throw error;
+        try {
+            const markets = new Map(confirmedMarket ? [[confirmedMarket.id, confirmedMarket]] : []);
+            const purchase = purchaseRow(response.purchase, pantryId, markets);
+            const rows = response.items.map(item => productRow(item, purchase.id, categories));
+            if (purchase.market_id !== location || new Set(rows.map(row => row.id)).size !== rows.length) throw invalid();
+            await updateDatabase(async database => {
+                await assertAccount(accountId);
+                if (!database.users_pantries.some(row => row.user_id === accountId && row.pantry_id === pantryId) ||
+                    database.purchases.some(row => row.id === purchase.id) ||
+                    rows.some(row => database.pantry_products.some(existing => existing.id === row.id))) throw invalid();
+                return {...database,
+                    markets: confirmedMarket ? [...database.markets.filter(row => row.id !== confirmedMarket.id), confirmedMarket] : database.markets,
+                    purchases: [...database.purchases, purchase],
+                    pantry_products: [...database.pantry_products, ...rows.map(({categoryName, ...row}) => ({...row, category_id: getCategoryId(database, categoryName)}))],
+                };
+            });
+        } catch {
+            const snapshot = await refreshCommitted(accountId, pantryId);
+            if (!snapshot.purchases.some(row => row.id === response.purchase.id) ||
+                response.items.some(item => !snapshot.rawProducts.some(stored => stored.raw.id === item.id && stored.raw.purchase === response.purchase.id))) {
+                const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; throw error;
+            }
         }
         return response;
     });
@@ -230,15 +249,25 @@ export function editRemoteProduct({accountId, pantryId, productId, values}) {
 
 export function removeRemoteProduct({accountId, pantryId, productId}) {
     return enqueue(accountId, pantryId, async () => {
-        const snapshot = await sync(accountId, pantryId);
-        if (!snapshot.rawProducts.some(item => item.raw.id === productId && !item.raw.isDeleted)) throw new Error('PRODUCT_UNAVAILABLE');
-        await mutate(() => api.deleteProduct(accountId, productId));
-        await refreshCommitted(accountId, pantryId);
+        await assertAccount(accountId);
+        const response = await mutate(() => api.deleteProduct(accountId, productId));
+        try {
+            if (response?.isDeleted !== true) throw invalid();
+            await updateDatabase(async database => {
+                await assertAccount(accountId);
+                if (!database.users_pantries.some(row => row.user_id === accountId && row.pantry_id === pantryId)) throw invalid();
+                const purchaseIds = new Set(database.purchases.filter(row => row.pantry_id === pantryId).map(row => row.id));
+                const matching = database.pantry_products.filter(row => row.id === productId && purchaseIds.has(row.purchase_id) && !row.is_deleted);
+                if (matching.length !== 1) throw invalid();
+                return {...database, pantry_products: database.pantry_products.map(row => row.id === productId && purchaseIds.has(row.purchase_id) ? {...row, is_deleted: true} : row)};
+            });
+        } catch { await refreshCommitted(accountId, pantryId); }
     });
 }
 
 export function adjustRemoteStock({accountId, pantryId, productIds, quantity, previousQuantity}) {
     return enqueue(accountId, pantryId, async () => {
+        if (!Array.isArray(productIds) || !productIds.length || productIds.some(id => !validId(id)) || new Set(productIds).size !== productIds.length) throw new Error('INVALID_PRODUCT_QUANTITY');
         const database = await readDatabase();
         const rows = database.pantry_products.filter(row => productIds.includes(row.id));
         const before = previousQuantity ?? rows.reduce((sum, row) => sum + row.current_quantity, 0);
@@ -246,7 +275,29 @@ export function adjustRemoteStock({accountId, pantryId, productIds, quantity, pr
         if (!Number.isInteger(delta) || delta < -2147483648 || delta > 2147483647) throw new Error('INVALID_PRODUCT_QUANTITY');
         if (!delta) return;
         await assertAccount(accountId);
-        await mutate(() => api.adjustStock(accountId, pantryId, {productIds, delta}));
-        await refreshCommitted(accountId, pantryId);
+        const response = await mutate(() => api.adjustStock(accountId, pantryId, {productIds, delta}));
+        try {
+            if (!Array.isArray(response?.items) || response.items.length !== productIds.length ||
+                new Set(productIds).size !== productIds.length || !Number.isSafeInteger(response.currentQuantity) || response.currentQuantity < 0) throw invalid();
+            const returned = new Map();
+            for (const item of response.items) {
+                if (!item || !productIds.includes(item.id) || returned.has(item.id) || !validId(item.purchase) ||
+                    !int(item.currentQuantity) || typeof item.isInPantry !== 'boolean' || item.isDeleted !== false) throw invalid();
+                returned.set(item.id, {...item, finishDate: date(item.finishDate, true)});
+            }
+            if ([...returned.values()].reduce((sum, item) => sum + item.currentQuantity, 0) !== response.currentQuantity) throw invalid();
+            await updateDatabase(async current => {
+                await assertAccount(accountId);
+                if (!current.users_pantries.some(row => row.user_id === accountId && row.pantry_id === pantryId)) throw invalid();
+                const purchases = new Set(current.purchases.filter(row => row.pantry_id === pantryId).map(row => row.id));
+                for (const item of returned.values()) {
+                    if (!current.pantry_products.some(row => row.id === item.id && row.purchase_id === item.purchase && purchases.has(row.purchase_id) && !row.is_deleted)) throw invalid();
+                }
+                return {...current, pantry_products: current.pantry_products.map(row => {
+                    const item = returned.get(row.id);
+                    return item && item.purchase === row.purchase_id && purchases.has(row.purchase_id) ? {...row, current_quantity: item.currentQuantity, is_in_pantry: item.isInPantry, finish_date: item.finishDate} : row;
+                })};
+            });
+        } catch { await refreshCommitted(accountId, pantryId); }
     });
 }

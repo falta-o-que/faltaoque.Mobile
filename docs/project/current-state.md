@@ -1,5 +1,13 @@
 # Estado atual
 
+## Contagem de listas em despensas compartilhadas — 2 de dezembro de 2026
+
+Miguel relatou que o card às vezes não reconhece listas criadas em despensas compartilhadas. A contagem anterior vinha apenas do cache local, que podia estar desatualizado. Home e Despensas agora consultam listas ativas da API por despensa ao carregar ou atualizar; mostram traço enquanto a contagem não está confirmada e, em caso de falha, não apresentam zero como resultado. A consulta valida IDs, despensa e sessão e não altera o cache de listas. O usuário confirmou que as melhorias anteriores de adição, remoção e ajuste de estoque melhoraram muito. Ainda validar a contagem com duas contas e no aparelho; não foi feito build ou deploy.
+
+## Agilidade nas ações da despensa — 2 de dezembro de 2026
+
+Miguel relatou demora nos controles de quantidade e ao adicionar ou remover produtos. O mobile agora aplica ao cache as respostas confirmadas de criação, remoção e ajuste de estoque, sem reler todo o histórico em caso normal. Para dados incompatíveis ou falha de aplicação local, consulta novamente a projeção completa; falha após confirmação informa que a operação foi recebida e não deve ser repetida sem atualização. A gravação continua autenticada, por despensa e sem repetição automática. Alterações de outras pessoas fora das ocorrências retornadas aparecem na atualização completa, inclusive ao puxar para atualizar. Passaram sete testes de inventário, produtos e listas remotas, incluindo contagem de requisições, fallback, isolamento, falhas e timeout. Desempenho e contratos reais na nuvem ainda precisam de teste no aparelho; iOS físico não testado. Nenhum build ou alteração de backend.
+
 ## Edição de e-mail e identidade da sessão — 2 de dezembro de 2026
 
 Preparadas alterações locais no `../sla` e no mobile: tokens novos contêm o ID estável e marcador de identidade; o filtro resolve o e-mail atual para os serviços existentes. Tokens anteriores são rejeitados, conforme autorização de Miguel. O perfil permite editar e-mail quando a sessão foi emitida pelo novo contrato; resposta incerta orienta conferir o perfil antes de repetir. Cobertos por testes de autenticação, renovação após mudança de e-mail, rejeição de token antigo, duplicidade, falha de rede e isolamento de sessão. Ainda não houve teste HTTP real, build, commit, push ou implantação. Atualizar o backend antes do app, entrar novamente e validar com contas de teste o e-mail disponível, duplicado, login novo, refresh, senha e falha de rede. Não registrar senhas ou tokens.

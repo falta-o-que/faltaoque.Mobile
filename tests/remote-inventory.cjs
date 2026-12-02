@@ -8,6 +8,7 @@ async function main() {
     let calls = [];
     const readCalls = [];
     let malformed = false;
+    let malformedStockResponse = false;
     let createFailure = null;
     let afterCreate = null;
     let locationGate = null;
@@ -50,8 +51,9 @@ async function main() {
             calls.push({type: 'stock', pantryId, body});
             const row = productRows.find(row => row.id === body.productIds[0]);
             row.currentQuantity += body.delta;
+            return malformedStockResponse ? {currentQuantity: row.currentQuantity, items: []} : {currentQuantity: row.currentQuantity, items: [{...row}]};
         },
-        deleteProduct: async (_, id) => { calls.push({type: 'delete'}); productRows.find(row => row.id === id).isDeleted = true; },
+        deleteProduct: async (_, id) => { calls.push({type: 'delete'}); productRows.find(row => row.id === id).isDeleted = true; return {isDeleted: true}; },
     };
     const h = createHarness({remoteInventory: true, mocks: {
         'src/services/inventoryApi.js': api,
@@ -73,7 +75,9 @@ async function main() {
     assert.equal((await storage.readDatabase()).purchases.some(row => row.id === 'other-buy'), true);
 
     const draft = {accountId: 'a', pantryId: 'p', name: 'Leite', quantity: '3', price: '10', priceType: 'total', category: 'bebidas'};
+    const beforeCreateRead = readCalls.length;
     const created = await products.addProduct(draft);
+    assert.deepEqual(readCalls.slice(beforeCreateRead), ['categories'], 'confirmed creation does not reload purchase history');
     assert.equal(created.id, 'product-1-0');
     assert.equal(created.purchasedQuantity, 3);
     assert.equal(created.totalPrice, 10);
@@ -103,8 +107,16 @@ async function main() {
     assert.equal(productStarted, true, 'product requests start while the market request is pending');
     purchaseRows[0].location = null;
     locations.delete('market');
+    const beforeStockWrite = readCalls.length;
     await products.updateProductQuantity({accountId: 'a', pantryId: 'p', productIds: [created.id], quantity: 2, previousQuantity: 3});
+    assert.equal(readCalls.length, beforeStockWrite, 'confirmed stock response needs no inventory reload');
     assert.deepEqual(calls.find(call => call.type === 'stock').body, {productIds: [created.id], delta: -1});
+    malformedStockResponse = true;
+    const beforeFallback = readCalls.length;
+    await products.updateProductQuantity({accountId: 'a', pantryId: 'p', productIds: [created.id], quantity: 1, previousQuantity: 2});
+    assert.ok(readCalls.length > beforeFallback, 'invalid stock response requires a full refresh');
+    malformedStockResponse = false;
+    await products.updateProductQuantity({accountId: 'a', pantryId: 'p', productIds: [created.id], quantity: 2, previousQuantity: 1});
     assert.equal((await products.listProductOccurrences('a', 'p'))[0].quantity, 2);
     assert.equal((await storage.readDatabase()).purchases.find(row => row.id === 'purchase-1').total_price, 10);
     const afterStockRead = readCalls.length;
@@ -149,7 +161,9 @@ async function main() {
     await inventory.syncRemoteInventory('a', 'p');
     assert.equal(calls.filter(call => call.type === 'create').length, createsBeforeRead);
     assert.equal((await products.listProductOccurrences('a', 'p')).length, 2);
+    const beforeDeleteRead = readCalls.length;
     await products.deleteProduct({accountId: 'a', pantryId: 'p', productId: created.id});
+    assert.equal(readCalls.length, beforeDeleteRead, 'confirmed deletion needs no inventory reload');
     assert.equal((await products.listProductOccurrences('a', 'p')).some(row => row.id === created.id), false);
     assert.equal((await storage.readDatabase()).purchases.some(row => row.id === 'purchase-1'), true);
     const categoryDomain = h.load('src/domain/categories.js');

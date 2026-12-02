@@ -367,6 +367,7 @@ export function HomeScreen({navigation, route}) {
                         name={pantry.name}
                         productCount={pantry.productCount}
                         shoppingListCount={pantry.shoppingListCount}
+                        shoppingListCountUnavailable={pantry.shoppingListCountUnavailable}
                         onPress={() => handlePantryPress(pantry)}
                         onSettingsPress={() => handlePantrySettingsPress(pantry)}
                     />)) : null}

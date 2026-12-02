@@ -3,6 +3,7 @@ import {COLOR_OPTIONS} from '../constants/colorOptions';
 import {clearPantryProductViewPreferences} from './pantryProductViewPreferenceService';
 import {clearGroceryListViewPreferences} from './groceryListViewPreferenceService';
 import {listProducts} from './productService';
+import {readActiveGroceryListCount} from './groceryListCountService';
 import * as pantryApi from './pantryApi';
 
 import {
@@ -114,16 +115,24 @@ function selectedColorId(color, idsByHex) {
     return colorId;
 }
 
-async function enrichedRemotePantries(accountId, pantries, {includeProductCounts = true} = {}) {
+async function enrichedRemotePantries(accountId, pantries, {includeProductCounts = true, includeShoppingListCounts = false} = {}) {
     const cachedPantries = await listPantriesByAccountId(accountId);
     const cachedById = new Map(cachedPantries.map((pantry) => [pantry.id, pantry]));
     return Promise.all(pantries.map(async (pantry) => {
         const cached = cachedById.get(pantry.id);
+        const [productCount, listCount] = await Promise.all([
+            includeProductCounts ? listProducts(accountId, pantry.id).then(products => products.length) : null,
+            includeShoppingListCounts ? readActiveGroceryListCount(accountId, pantry.id).catch(error => {
+                if (['UNAUTHENTICATED', 'ACCOUNT_MISMATCH'].includes(error?.message) || error?.status === 401) throw error;
+                return null;
+            }) : null,
+        ]);
         return {
             ...pantry,
             locationName: cached?.location === pantry.location ? cached.locationName ?? null : null,
-            ...(includeProductCounts ? {productCount: (await listProducts(accountId, pantry.id)).length} : {}),
-            shoppingListCount: cached?.shoppingListCount ?? 0,
+            ...(includeProductCounts ? {productCount} : {}),
+            shoppingListCount: includeShoppingListCounts ? listCount : cached?.shoppingListCount ?? 0,
+            ...(includeShoppingListCounts && listCount === null ? {shoppingListCountUnavailable: true} : {}),
         };
     }));
 }
@@ -176,9 +185,9 @@ export function listPantries(accountId, {includeProductCounts = true, onPantries
             await syncRemotePantries({accountId, pantries});
             if (includeProductCounts && onPantriesReady) {
                 const initial = await enrichedRemotePantries(accountId, pantries, {includeProductCounts: false});
-                onPantriesReady(initial.map(pantry => ({...pantry, productCount: null})));
+                onPantriesReady(initial.map(pantry => ({...pantry, productCount: null, shoppingListCount: null})));
             }
-            return await enrichedRemotePantries(accountId, pantries, {includeProductCounts});
+            return await enrichedRemotePantries(accountId, pantries, {includeProductCounts, includeShoppingListCounts: includeProductCounts});
         } catch (error) {
             throw localSyncError(error);
         }

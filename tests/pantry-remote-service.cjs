@@ -12,6 +12,8 @@ const calls = [];
 const productsByPantry = new Map([['remote-1', [{id: 'one'}, {id: 'two'}]]]);
 let inventoryReadCount = 0;
 let inventoryGate = null;
+let remoteListCount = 1;
+let listCountFailure = null;
 let cached = [
     {
         id: 'remote-1', accountId, name: 'Nome anterior', location: '01001000',
@@ -113,6 +115,10 @@ function loadService() {
                 return productsByPantry.get(pantryId) ?? [];
             },
         },
+        './groceryListCountService': {readActiveGroceryListCount: async () => {
+            if (listCountFailure) throw listCountFailure;
+            return remoteListCount;
+        }},
         './pantryApi': pantryApi,
         '../repositories/pantryRepository': pantryRepository,
     };
@@ -143,7 +149,7 @@ async function main() {
     const listed = await service.listPantries(accountId);
     assert.deepEqual(listed, [{
         id: 'remote-1', accountId, name: 'Casa', location: '01001000', color: '#00DD00',
-        locationName: 'Praça da Sé', productCount: 2, shoppingListCount: 3,
+        locationName: 'Praça da Sé', productCount: 2, shoppingListCount: 1,
     }]);
     assert.equal(listed.some((pantry) => pantry.id === 'legacy-local'), false,
         'the service must return only pantries received from the API');
@@ -163,9 +169,18 @@ async function main() {
     for (let i = 0; i < 20 && !initial; i++) await new Promise(resolve => setImmediate(resolve));
     assert.equal(initial?.[0].name, 'Casa');
     assert.equal(initial?.[0].productCount, null, 'an unconfirmed count must not appear as zero');
+    assert.equal(initial?.[0].shoppingListCount, null, 'the cached count must not be presented as current');
     gate.resolve();
     assert.equal((await progressive)[0].productCount, 2);
     inventoryGate = null;
+
+    remoteListCount = 2;
+    assert.equal((await service.listPantries(accountId))[0].shoppingListCount, 2, 'remote list changes appear without opening the list screen');
+    listCountFailure = new Error('offline');
+    const unavailable = (await service.listPantries(accountId))[0];
+    assert.equal(unavailable.shoppingListCount, null);
+    assert.equal(unavailable.shoppingListCountUnavailable, true, 'failed counts are not presented as zero');
+    listCountFailure = null;
 
     const syncCount = calls.filter((call) => call === 'cache:sync').length;
     listPantriesImpl = async () => {

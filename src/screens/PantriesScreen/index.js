@@ -276,6 +276,7 @@ export default function PantriesScreen({navigation}) {
                         name={pantry.name}
                         productCount={pantry.productCount}
                         shoppingListCount={pantry.shoppingListCount}
+                        shoppingListCountUnavailable={pantry.shoppingListCountUnavailable}
                         onPress={() => setSelectedPantry(pantry)}
                         onSettingsPress={() => setPantryForEdit(pantry)}
                     />))}
