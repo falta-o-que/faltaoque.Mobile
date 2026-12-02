@@ -1,5 +1,13 @@
 # Estado atual
 
+## Correção de perfil na API local — 2 de dezembro de 2026
+
+Miguel informou que o checkout da API está em `../sla`. Nele, a edição de perfil exigia senha por compartilhar o DTO de cadastro e sempre a substituía. Criado DTO próprio para atualização: senha omitida preserva o hash atual; senha informada é validada e codificada; cadastro continua exigindo senha. Teste `UserProfileUpdateTest` passou com JDK 25 em `C:/Users/Miguelz/.jdks/openjdk-25.0.2`; `jwt-refresh.cjs` do mobile também passou. Não houve teste HTTP real, commit, push ou implantação. A versão na nuvem precisa receber a correção e ser validada com alteração de cor, login pela senha anterior e troca explícita de senha. Não armazenar senhas ou tokens nos registros.
+
+## Edição da cor do perfil — 1º de dezembro de 2026
+
+Miguel relatou erro ao salvar a cor do perfil. O mobile omite a senha quando ela não é alterada. No ZIP de backend fornecido nesta retomada, `PUT /users` reutiliza o DTO de cadastro que exige senha e o serviço sempre a substitui: incompatibilidade provável, sem confirmação do status HTTP ou da versão implantada. Preparado `C:/Users/Miguelz/Downloads/faltaoque-backend-profile-fix.patch` contra o ZIP, com DTO separado para atualização e preservação da senha quando omitida; cadastro mantém sua validação original. O patch foi conferido com `git apply --reverse --check` sobre cópia temporária, mas não compilado nem testado com servidor ou implantado. O Java não estava disponível no terminal desta retomada. Validar com o backend real: alteração apenas da cor, login com a senha antiga, senha nova explícita, rejeição de senha inválida e cadastro; então validar no app. Não registrar senha ou token.
+
 ## Desempenho de listas — 1º de dezembro de 2026
 
 Após os ajustes de desempenho e a virtualização da lista de compras, Miguel informou que testou e que parece estar tudo bem. Não detalhou aparelho, volume de dados ou cenários específicos; essa confirmação não mede o ganho nem comprova individualmente todos os estados e plataformas.
