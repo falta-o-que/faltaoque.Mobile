@@ -1,5 +1,9 @@
 # Decisões do projeto
 
+## 2026-12-02 — Identidade da sessão e edição de e-mail
+
+Miguel autorizou a desconexão de usuários que tenham tokens antigos. Novos tokens identificam a conta pelo ID estável e o backend resolve o e-mail atual a cada requisição. A edição de e-mail deve manter a sessão ativa; o mobile só a envia quando a sessão indica suporte do backend ao novo contrato. Tokens antigos exigem novo login após a atualização do servidor. Não há mudança de esquema. O servidor precisa ser atualizado antes da validação no app.
+
 ## Compartilhamento de despensas — 1º de dezembro de 2026
 
 Miguel aprovou a apresentação final das ações de compartilhamento. “Sair da despensa” pertence ao painel Participantes em Editar e Compartilhar. “Cancelar convite” pertence ao bloco do código ativo. O X superior é exclusivo de Compartilhar e Usar convite neste fluxo. O detalhamento dos cabeçalhos, atalhos e mensagens está em **Interface aprovada para continuidade** no [SDD de integração](../specs/integracao-e-fluxos-2026-10-05.md).

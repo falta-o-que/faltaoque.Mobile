@@ -45,7 +45,7 @@ try {
     scroll.props.ref.current = {getScrollResponder: () => ({scrollResponderScrollNativeHandleToKeyboard: (...args) => scrollCalls.push(args)})};
     const fields = all(tree, 'FormField');
     const editable = fields.filter(field => field.props.editable !== false);
-    assert.equal(editable.length, 3);
+    assert.equal(editable.length, 4);
     editable[2].props.onFocus({target: 42});
     keyboardShown(); nextFrame();
     assert.deepEqual(scrollCalls.pop(), [42, 24, true]);

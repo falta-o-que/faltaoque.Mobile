@@ -90,7 +90,7 @@ export async function login({email, password}) {
     if (typeof result?.token !== 'string' || !result.token || !validUser(result.user) ||
         !expiration || Date.parse(expiration) <= Date.now()) throw new Error('INVALID_API_RESPONSE');
     const account = await publicAccount(result.user);
-    await saveSession({token: result.token, account, expiration});
+    await saveSession({token: result.token, account, expiration, supportsEmailChange: result.subject === result.user.id});
     return account;
 }
 
@@ -140,7 +140,7 @@ export async function refreshSession(accountId) {
             Date.parse(expiration) <= Date.now() || !validUser(result.user) ||
             result.user.id !== session.account.id) throw new Error('INVALID_API_RESPONSE');
         // Commit only if logout or a new login has not replaced this session.
-        return replaceSession(session.token, {...session, token: result.token, expiration}, {preserveAccount: true});
+        return replaceSession(session.token, {...session, token: result.token, expiration, supportsEmailChange: result.subject === result.user.id}, {preserveAccount: true});
     })();
     refreshes.set(session.token, pending);
     try { return await pending; }
@@ -180,8 +180,8 @@ export async function restoreSession(onSessionInvalid) {
 export async function updateProfile({accountId, name, email, avatarColor, password = ''} = {}) {
     const session = await refreshSession(accountId);
     if (!session || session.account.id !== accountId) throw new Error('UNAUTHENTICATED');
-    // Email changes invalidate the JWT in the current backend.
-    if (email?.trim().toLowerCase() !== session.account.email?.trim().toLowerCase()) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (normalizedEmail !== session.account.email?.trim().toLowerCase() && !session.supportsEmailChange) {
         throw new Error('PROFILE_EMAIL_CHANGE_UNAVAILABLE');
     }
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 50 ||
@@ -196,22 +196,30 @@ export async function updateProfile({accountId, name, email, avatarColor, passwo
     let user;
     try {
         user = await request('/users', {method: 'PUT', token: session.token, body: {
-            name: name.trim(), email: session.account.email, avatar: matches[0].id,
+            name: name.trim(), email: normalizedEmail, avatar: matches[0].id,
             ...(password ? {password} : {}),
         }});
     } catch (error) {
         if (error.status === 401) await invalidateSession(session.token);
         if (error.status === 409) throw new Error('EMAIL_ALREADY_EXISTS');
-        throw error;
+        if (error.status && error.status < 500) throw error;
+        const uncertain = new Error('PROFILE_REMOTE_OUTCOME_UNKNOWN');
+        uncertain.cause = error;
+        throw uncertain;
     }
-    if (!validUser(user) || user.id !== accountId || user.email !== session.account.email) {
-        throw new Error('INVALID_API_RESPONSE');
+    if (!validUser(user) || user.id !== accountId || user.email?.toLowerCase() !== normalizedEmail) {
+        throw new Error('PROFILE_REMOTE_OUTCOME_UNKNOWN');
     }
     const returnedColors = colors.filter(color => color?.id === user.avatar && /^#[0-9a-f]{6}$/i.test(color.hexCode));
-    if (returnedColors.length !== 1) throw new Error('AVATAR_COLOR_UNAVAILABLE');
+    if (returnedColors.length !== 1) throw new Error('PROFILE_REMOTE_OUTCOME_UNKNOWN');
     const account = {id: user.id, name: user.name, email: user.email, avatarColor: returnedColors[0].hexCode.toUpperCase()};
-    const saved = await replaceSession(session.token, {...session, account});
-    if (!saved) throw new Error('UNAUTHENTICATED');
+    let saved;
+    try { saved = await replaceSession(session.token, {...session, account}); }
+    catch (cause) { const error = new Error('PROFILE_REMOTE_OUTCOME_UNKNOWN'); error.cause = cause; throw error; }
+    if (!saved) {
+        const current = await getSession();
+        throw new Error(current?.account?.id === accountId ? 'PROFILE_REMOTE_OUTCOME_UNKNOWN' : 'UNAUTHENTICATED');
+    }
     return account;
 }
 

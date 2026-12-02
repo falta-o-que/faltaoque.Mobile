@@ -181,8 +181,9 @@ export default function ProfileScreen() {
                         accessibilityLabel={t('auth.login.email')}
                         autoCapitalize="none"
                         autoComplete="email"
-                        editable={false}
                         error={errors.email}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
                         keyboardType="email-address"
                         onChangeText={(value) => {
                             updateField('email', value);

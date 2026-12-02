@@ -1,5 +1,9 @@
 # Estado atual
 
+## Edição de e-mail e identidade da sessão — 2 de dezembro de 2026
+
+Preparadas alterações locais no `../sla` e no mobile: tokens novos contêm o ID estável e marcador de identidade; o filtro resolve o e-mail atual para os serviços existentes. Tokens anteriores são rejeitados, conforme autorização de Miguel. O perfil permite editar e-mail quando a sessão foi emitida pelo novo contrato; resposta incerta orienta conferir o perfil antes de repetir. Cobertos por testes de autenticação, renovação após mudança de e-mail, rejeição de token antigo, duplicidade, falha de rede e isolamento de sessão. Ainda não houve teste HTTP real, build, commit, push ou implantação. Atualizar o backend antes do app, entrar novamente e validar com contas de teste o e-mail disponível, duplicado, login novo, refresh, senha e falha de rede. Não registrar senhas ou tokens.
+
 ## Correção de perfil na API local — 2 de dezembro de 2026
 
 Miguel informou que o checkout da API está em `../sla`. Nele, a edição de perfil exigia senha por compartilhar o DTO de cadastro e sempre a substituía. Criado DTO próprio para atualização: senha omitida preserva o hash atual; senha informada é validada e codificada; cadastro continua exigindo senha. Teste `UserProfileUpdateTest` passou com JDK 25 em `C:/Users/Miguelz/.jdks/openjdk-25.0.2`; `jwt-refresh.cjs` do mobile também passou. Não houve teste HTTP real, commit, push ou implantação. A versão na nuvem precisa receber a correção e ser validada com alteração de cor, login pela senha anterior e troca explícita de senha. Não armazenar senhas ou tokens nos registros.
