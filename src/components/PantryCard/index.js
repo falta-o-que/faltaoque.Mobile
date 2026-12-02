@@ -7,7 +7,7 @@ import {
 } from './styles';
 
 export function PantryCard({
-                               color, name, onPress, onSettingsPress, productCount = 0, shoppingListCount = 0,
+                               color, name, onPress, onSettingsPress, productCount = 0, shoppingListCount = 0, shoppingListCountUnavailable = false,
                            }) {
     const theme = useTheme();
     const {t} = useAppPreferences();
@@ -21,13 +21,13 @@ export function PantryCard({
             <DetailRow>
                 <Label>{t('pantryCard.pantry')}:</Label>
                 <QuantityBadge>
-                    <QuantityText>{t(productCount === 1 ? 'pantryCard.productOne' : 'pantryCard.productMany', {count: productCount})}</QuantityText>
+                    <QuantityText accessibilityLabel={productCount == null ? t('common.loading') : undefined}>{productCount == null ? '—' : t(productCount === 1 ? 'pantryCard.productOne' : 'pantryCard.productMany', {count: productCount})}</QuantityText>
                 </QuantityBadge>
             </DetailRow>
             <DetailRow>
                 <Label>{t('pantryCard.lists')}:</Label>
                 <QuantityBadge>
-                    <QuantityText>{t(shoppingListCount === 1 ? 'pantryCard.listOne' : 'pantryCard.listMany', {count: shoppingListCount})}</QuantityText>
+                    <QuantityText accessibilityLabel={shoppingListCount == null ? t(shoppingListCountUnavailable ? 'pantryCard.countUnavailable' : 'common.loading') : undefined}>{shoppingListCount == null ? '—' : t(shoppingListCount === 1 ? 'pantryCard.listOne' : 'pantryCard.listMany', {count: shoppingListCount})}</QuantityText>
                 </QuantityBadge>
             </DetailRow>
         </Details>

@@ -99,6 +99,7 @@ function createHarness({occurrences, preferences = {promptedDuplicateCounts: {}}
             getProductViewPreferences: async () => typeof preferencesPromise === 'function' ? preferencesPromise() : preferencesPromise ?? preferences,
             listProducts: async () => [],
             listProductOccurrences: async () => currentOccurrences,
+            getProductInventory: async () => ({products: [], occurrences: currentOccurrences}),
             PANTRY_BRAND_GROUPING: {GROUPED: 'grouped', SEPARATE: 'separate'},
             saveProductDuplicatePromptCount: async (...args) => preferenceWrites.push(['count', ...args]),
             setProductBrandGrouping: async (...args) => preferenceWrites.push(['grouping', ...args]),
@@ -109,6 +110,8 @@ function createHarness({occurrences, preferences = {promptedDuplicateCounts: {}}
         },
         '../../domain/productValidation': {PRODUCT_CATEGORIES: []},
         '../../utils/userErrors': {showUserErrorAlert: (...args) => alerts.push(args)},
+        '../PantrySharing': {PantryMembersPanel: 'PantryMembersPanel'},
+        '../../components/PantrySharing': {__esModule: true, default: 'PantrySharingModal', JoinPantryModal: 'JoinPantryModal'},
         './styles': components,
     };
     const module = {exports: {}};

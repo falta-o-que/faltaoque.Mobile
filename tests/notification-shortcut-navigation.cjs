@@ -7,7 +7,9 @@ function harness(file) {
     let cursor = 0;
     const effects = [];
     const calls = [];
+    const alerts = [];
     const params = {};
+    const keyboardEvents = {};
     const navigation = {
         navigate: (...args) => calls.push(args), setParams: (values) => Object.assign(params, values),
     };
@@ -40,10 +42,9 @@ function harness(file) {
         },
         'react/jsx-runtime': {jsx: node, jsxs: node, Fragment: 'Fragment'},
         'react-native': {
+            Keyboard: {isVisible: () => false, addListener: (event, callback) => { keyboardEvents[event] = callback; return {remove() { delete keyboardEvents[event]; }}; }},
             ActivityIndicator: 'ActivityIndicator', Alert: {
-                alert() {
-                    throw new Error('unexpected alert');
-                }
+                alert(...args) { alerts.push(args); }
             }
         },
         'expo-notifications': {
@@ -88,7 +89,7 @@ function harness(file) {
         throw new Error(`Unexpected import: ${name}`);
     }, module, module.exports);
     return {
-        calls, params, render() {
+        calls, alerts, params, keyboardEvents, render() {
             cursor = 0;
             const tree = module.exports.default({navigation, route: {params}});
             while (effects.length) effects.shift()();
@@ -109,15 +110,44 @@ function all(tree, type, result = []) {
 }
 
 const home = harness('src/screens/HomeScreen/index.js');
-const selected = () => all(home.render(), 'QuickActionButton').find((entry) => entry.props.selected)?.props.accessibilityLabel;
-assert.equal(selected(), 'home.action.pantry');
-for (const section of ['settings', 'profile', 'notifications', 'pantry']) {
+const sectionTypes = {
+    pantry: 'PantrySection', notifications: 'NotificationsScreen', profile: 'ProfileScreen', settings: 'SettingsScreen',
+};
+
+function assertSelectedSection(section) {
+    const tree = home.render();
+    const selected = all(tree, 'QuickActionButton').filter((entry) => entry.props.selected);
+    assert.deepEqual(selected.map((entry) => entry.props.accessibilityLabel), [`home.action.${section}`]);
+    for (const [key, type] of Object.entries(sectionTypes)) {
+        assert.equal(all(tree, type).length, key === section ? 1 : 0, `${key} content follows the selected section`);
+    }
+}
+
+assertSelectedSection('pantry');
+for (const section of ['settings', 'notifications', 'pantry', 'profile']) {
     home.params.section = section;
     home.render();
     assert.equal(home.params.section, undefined, 'handled section should be cleared');
-    assert.equal(selected(), `home.action.${section}`);
+    assertSelectedSection(section);
+}
+for (const section of ['pantry', 'notifications', 'settings', 'profile']) {
+    all(home.render(), 'QuickActionButton')
+        .find((entry) => entry.props.accessibilityLabel === `home.action.${section}`).props.onPress();
+    assertSelectedSection(section);
 }
 home.params.section = 'invalid';
 home.render();
-assert.equal(selected(), 'home.action.pantry', 'invalid target must not change selection');
+assertSelectedSection('profile');
+home.keyboardEvents.keyboardDidShow();
+let keyboardTree = home.render();
+assert.equal(all(keyboardTree, 'ProfileScreen').length, 1);
+assert.equal(all(keyboardTree, 'GreetingRow').length, 0);
+assert.equal(all(keyboardTree, 'Navbar').length, 0);
+assert.equal(all(keyboardTree, 'Content')[0].props.$profileKeyboard, true);
+home.keyboardEvents.keyboardDidHide();
+keyboardTree = home.render();
+assert.equal(all(keyboardTree, 'GreetingRow').length, 1);
+assert.equal(all(keyboardTree, 'Navbar').length, 1);
+assert.deepEqual(home.alerts, [], 'available sections, including profile, open without an unavailable-feature alert');
+assert.deepEqual(home.calls, [], 'quick actions switch embedded content without navigating away from Home');
 console.log('notification-shortcut-navigation tests passed');

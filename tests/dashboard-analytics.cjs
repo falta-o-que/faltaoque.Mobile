@@ -16,7 +16,7 @@ function purchase(id, date, total, marketId, marketName, products) {
 const records = [
   purchase('nov-a', '2026-11-07', 120, 'market-a', 'Atacarejo', [
     product('coffee-a', 'Café', 2, 30, 'bebidas', 500, 1),
-    product('rice-a', 'Arroz', 1, 50, 'integraisCereais', 5, 2),
+    product('rice-a', 'Arroz', 1, 50, 'graosCereais', 5, 2),
   ]),
   purchase('nov-b', '2026-11-07', 40, 'market-b', 'Mercado do Bairro', [
     product('coffee-b', 'Café', 1, 17, 'bebidas', 500, 1),
@@ -24,16 +24,16 @@ const records = [
   ]),
   purchase('oct-start', '2026-10-09', 25, 'market-a', 'Atacarejo', [
     product('coffee-start', 'Café', 1, 11, 'bebidas', 500, 1),
-    product('meat-start', 'Frango', 1, 14, 'carnes'),
+    product('meat-start', 'Frango', 1, 14, 'carnesAves'),
   ]),
   purchase('oct-outside-30d', '2026-10-08', 90, 'market-a', 'Atacarejo', [
     product('coffee-old', 'Café', 1, 10, 'bebidas', 500, 1),
   ]),
   purchase('sep-boundary', '2026-09-01', 20, 'market-b', 'Mercado do Bairro', [
-    product('organic-sep', 'Banana orgânica', 1, 20, 'organicos'),
+    product('organic-sep', 'Banana orgânica', 1, 20, 'hortifruti'),
   ]),
   purchase('six-month-boundary', '2026-06-01', 7, null, null, [
-    product('fresh-jun', 'Tomate', 1, 7, 'frescos'),
+    product('fresh-jun', 'Tomate', 1, 7, 'hortifruti'),
   ]),
   purchase('outside-six-months', '2026-05-31', 500, null, null, [
     product('old-jun', 'Item antigo', 1, 500, 'outros'),
@@ -65,10 +65,10 @@ async function main() {
 
   const categoryValues = Object.fromEntries(thirtyDays.categories.map((item) => [item.name, item.value]));
   assert.equal(categoryValues.bebidas, 58);
-  assert.equal(categoryValues.integraisCereais, 50);
+  assert.equal(categoryValues.graosCereais, 50);
   assert.equal(categoryValues.outros, 7);
-  assert.equal(categoryValues.organicos, 0, 'categories without spend remain available to the chart legend');
-  assert.equal(thirtyDays.categories.length, 7);
+  assert.equal(categoryValues.padaria, 0, 'categories without spend remain available to the chart legend');
+  assert.equal(thirtyDays.categories.length, 11);
   closeTo(thirtyDays.categories.reduce((sum, item) => sum + item.percent, 0), 1, 'category percentages sum to 100%');
   assert.equal(thirtyDays.categoryTotal, 129, 'category totals are based on purchased product rows');
 
@@ -103,7 +103,7 @@ async function main() {
   assert.equal(noResults.latest, null);
   assert.deepEqual(noResults.expenses, []);
   assert.deepEqual(noResults.prices, []);
-  assert.equal(noResults.categories.length, 7);
+  assert.equal(noResults.categories.length, 11);
   assert.ok(noResults.categories.every((item) => item.value === 0 && item.percent === 0));
   assert.equal(noResults.monthChangePercent, null);
 

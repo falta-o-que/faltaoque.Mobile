@@ -4,6 +4,17 @@ const path = require('node:path');
 const {transformSync} = require('@babel/core');
 const {createHarness, seed} = require('./local-test-harness.cjs');
 
+function createPantryHarness() {
+    return createHarness({
+        mocks: {
+            'src/services/pantryApi.js': {
+                listColors: async () => [{id: 1, hexCode: '#00F0FF'}],
+                listPantries: async () => [{id: 'p', title: 'Casa', cep: null, color: 1}],
+            },
+        },
+    });
+}
+
 function loadNotificationService(harness) {
     const scheduled = [];
     const metadata = new Map();
@@ -67,7 +78,7 @@ async function addRiceBrands(harness, {brandAQuantity = 1, brandBQuantity = 2, g
 }
 
 async function separatedBrandGetsItsOwnNotification() {
-    const harness = createHarness();
+    const harness = createPantryHarness();
     await seed(harness);
     const notifications = loadNotificationService(harness);
     const {brandA, brandB, zero} = await addRiceBrands(harness);
@@ -99,7 +110,7 @@ async function separatedBrandGetsItsOwnNotification() {
 }
 
 async function groupedBrandsWaitForTheCombinedStockToReachZero() {
-    const harness = createHarness();
+    const harness = createPantryHarness();
     await seed(harness);
     const notifications = loadNotificationService(harness);
     const {brandA, brandB, zero} = await addRiceBrands(harness, {grouping: 'grouped'});
@@ -113,7 +124,7 @@ async function groupedBrandsWaitForTheCombinedStockToReachZero() {
 }
 
 async function sameBrandPurchasesStillAggregate() {
-    const harness = createHarness();
+    const harness = createPantryHarness();
     await seed(harness);
     const {addProduct, setProductBrandGrouping, updateProductQuantity, listProducts} = harness.load('src/services/productService.js');
     const {getProductPresentationKey} = harness.load('src/domain/pantryProductGrouping.js');

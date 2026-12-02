@@ -24,7 +24,7 @@ export const Accent = styled.View`
     margin-left: 16px;
     margin-right: 6px;
     border-radius: 2px;
-    border-width: ${({$category}) => ($category === 'limpezaHigiene' ? '1px' : '0px')};
+    border-width: ${({$category}) => ($category === 'limpeza' ? '1px' : '0px')};
     border-color: ${({theme}) => theme.colors.black[300]};
     background-color: ${({theme, $category}) => theme.colors.tags[$category] || theme.colors.primary[300]};
 `;

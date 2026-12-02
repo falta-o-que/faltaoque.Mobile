@@ -76,6 +76,7 @@ function renderHarness(file) {
             showUserErrorAlert() {
             }
         },
+        '../../services/connectivityService': {getConnectionState: () => ({blocked: false}), subscribeConnection: () => () => {}},
         './styles': components,
     };
     const {code} = transformSync(fs.readFileSync(file, 'utf8'), {

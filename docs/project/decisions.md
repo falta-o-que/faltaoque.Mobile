@@ -1,5 +1,172 @@
 # Decisões do projeto
 
+## 2026-12-02 — Recuperação de senha adiada e perfil implantado
+
+Miguel decidiu deixar a recuperação de senha pendente por enquanto, aguardando um serviço de envio de e-mail/SMTP. Preservar o aviso de indisponibilidade existente, sem iniciar o fluxo agora. Confirmou também que o backend na nuvem já recebeu as correções de edição de perfil/e-mail; não manter essa implantação como pendência. Essa confirmação não identifica por si só o hash implantado nem comprova todos os cenários funcionais.
+
+## 2026-12-02 — Prioridade de validação e ordenação adiada
+
+Miguel decidiu continuar pela validação da lista compartilhada em dois aparelhos, incluindo atualização automática, concorrência, edição aberta, navegação e reconexão, além da contagem de listas nos cards. Registrar os relatos e investigar qualquer falha antes de alterar código. Cancelamento de convite, saída e remoção de participante exigem validação individual; convite, entrada e visualização já funcionaram no teste relatado. A ordenação de despensas por data fica para depois e não deve ser retomada nesta etapa. A API roda na nuvem, mas o commit do checkout não comprova a implantação. Não fazer commit, push ou deploy sem pedido explícito.
+
+## 2026-12-02 — Identidade da sessão e edição de e-mail
+
+Miguel autorizou a desconexão de usuários que tenham tokens antigos. Novos tokens identificam a conta pelo ID estável e o backend resolve o e-mail atual a cada requisição. A edição de e-mail deve manter a sessão ativa; o mobile só a envia quando a sessão indica suporte do backend ao novo contrato. Tokens antigos exigem novo login após a atualização do servidor. Não há mudança de esquema. O servidor precisa ser atualizado antes da validação no app.
+
+## Compartilhamento de despensas — 1º de dezembro de 2026
+
+Miguel aprovou a apresentação final das ações de compartilhamento. “Sair da despensa” pertence ao painel Participantes em Editar e Compartilhar. “Cancelar convite” pertence ao bloco do código ativo. O X superior é exclusivo de Compartilhar e Usar convite neste fluxo. O detalhamento dos cabeçalhos, atalhos e mensagens está em **Interface aprovada para continuidade** no [SDD de integração](../specs/integracao-e-fluxos-2026-10-05.md).
+
+Implementado diretamente no app, conforme escolha do usuário, seguindo os modais existentes do Figma. Referências lidas: Components, modal vazio `737:2234` e participantes/remoção `750:3434`. Foram mantidos o formulário atual e o endereço existente; o painel de participantes voltou ao modal de edição. Home e Despensas receberam a ação Entrar; o botão Compartilhar da despensa abre gestão de participantes e convite. Os estados de convite/entrada sem desenho próprio seguem os componentes e o padrão visual existentes. Nenhum arquivo do Figma foi alterado.
+
+Skill `interaction-design`, de wshobson/agents, instalada globalmente em `C:/Users/Miguel Silva/.agents/skills/interaction-design` pelo CLI publicado no catálogo UI Skills. O instalador Python não estava disponível; usado `npx skills add ... --skill interaction-design --agent codex --global --yes`. A skill complementa a implementação de estados e feedback; Figma, React Native, tema e regras locais mantêm precedência. Não foi adicionada dependência de UI ao aplicativo. Os ícones de participantes e remoção seguem o padrão do app: componentes JavaScript em `src/assets/icons` (`UsersIcon` e `RemoveUserIcon`), com os traços do Figma e exportação via `export.js`.
+
+Backend em `../sla`: novos GET `/pantries/{pantryId}/sharing`, POST/DELETE `.../invite` e DELETE `.../members/{userId}`. Entrada usa POST `/pantries-invites/join/{shareInvite}`; rotas antigas de criação e revogação foram coordenadas com o novo serviço. O fluxo compartilha um código UUID por meio do compartilhamento nativo; a outra pessoa informa esse código em Entrar. Não foram implementados links universais/deep links, envio automático de mensagens ou convite por e-mail. O convite vigente é reutilizado enquanto válido, com validade de 12 horas. Sem mudança de esquema/migration.
+
+Mantida a decisão anterior de permissões iguais entre participantes, sem proprietário ou papéis por despensa. Operações de participação adquirem bloqueios na despensa e no usuário antes de modificar users_pantries. O último participante não pode sair deixando a despensa sem acesso: precisa convidar outra pessoa ou usar a exclusão existente. Remover alguém ou sair invalida o convite vigente; não representa banimento permanente, e uma nova entrada requer um novo convite válido. A revogação não remove os participantes atuais. Dados de membros não incluem e-mail. O app verifica a conta antes/depois das operações, impede envios simultâneos e exige atualização manual após resultado incerto, sem repetir gravações automaticamente.
+
+Verificação: 54 scripts do mobile passaram sem falhas, incluindo os novos testes de contrato/autorização de conta, parsing de convite, leitura inválida, timeout sem retry, bloqueio de clique repetido, resposta tardia após troca de conta, estado incerto e correspondência dos SVGs locais com o original e dimensões 24x24. Os cenários antigos de formulário, agrupamento e pull-to-refresh passaram após ampliar os mocks para o novo componente. Os testes H2 de entrada/remoção/revogação, acesso, último participante e entrada concorrente foram preparados. A tentativa de executá-los no terminal parou antes dos testes por Java 17/release 25. Isso é uma limitação do terminal do agente, não um bloqueio da execução do servidor: o usuário confirmou que roda o backend pela própria IDE. Não presumir o JDK selecionado na IDE, sucesso dos testes H2 ou carregamento dos novos endpoints apenas dessa confirmação.
+
+Próxima validação do usuário, com a versão nova carregada na IDE: gerar/compartilhar código com a conta A, entrar com B, consultar os mesmos produtos/listas, conferir participantes, remover B e confirmar perda de acesso/convite inválido, revogar convite e verificar que os atuais permanecem. Verificar layout no aparelho, nomes longos, lista de participantes extensa, erro/reconexão e entrada durante troca de sessão. A interface foi conferida contra o contexto/screenshot do Figma e por testes de árvore/estados; não foi renderizada ou testada fisicamente no Android/iOS pelo agente. Nenhum build, deploy, alteração automática de URL ou commit/push. Alterações humanas anteriores preservadas.
+
+
+## Listas hospedadas — 1º de dezembro de 2026
+
+O usuário autorizou excepcionalmente adicionar `grocery_lists.purchase_id` opcional e `completed_at`, com a migration correspondente. A restrição de não alterar o restante do esquema continua vigente. Também autorizou descartar listas locais de teste: uma leitura remota completa e validada substitui as listas somente daquela conta/despensa; falhas preservam o cache.
+
+Implementação preparada no checkout `../sla` e no mobile: documentos de lista com itens e revisão calculada, criação/edição/remoção transacionais e conclusão com compra, estoque, vínculo e estado da lista na mesma transação. A conclusão manual sem selecionados não cria compra; NFC-e sem produtos registra identidade fiscal e total. Listas vazias são rejeitadas. Histórico recebe vínculo, data da compra, total e timestamp de conclusão do servidor. Linhas históricas anteriores à migration ficam sem vínculo/data, sem associação inferida por nome/data. Sem compra, a data do histórico usa o timestamp da conclusão. Listas concluídas não podem ser alteradas/excluídas; compras vinculadas não mudam de despensa.
+
+Novos contratos: GET/POST `/pantries/{pantry}/grocery-documents`; PUT/DELETE `.../{listId}`; POST `/pantries/{pantryId}/grocery-lists/{listId}/complete`. Escritas em listas existentes exigem a revisão consultada; divergência retorna 409. Essa revisão não é versão monotônica nem idempotência. Resultado incerto exige atualizar antes de tentar novamente; não há repetição automática de gravações. Rotas antigas de listas coordenam gravações pelo bloqueio da despensa. Cache continua técnico, sem modo offline.
+
+A migration `V4__link_grocery_list_purchase.sql` foi escrita, não aplicada pelo agente. Iniciar o backend com Flyway habilitado poderá aplicá-la ao banco configurado: conferir o ambiente antes de iniciar. O `.env` do backend já continha alteração humana e foi preservado; o ZIP não foi alterado. Nenhum deploy, troca de URL, commit/push ou build foi executado.
+
+Os testes H2 preparados incluem conclusão, preço total, ausência de compra, autorização/conflito e rollback. A tentativa de executá-los parou antes dos testes com `release version 25 not supported`: a máquina tem Java 17 e o projeto exige JDK 25. Executar com JDK 25, depois validar HTTP/MySQL e Android: duas sessões, edição concorrente, NFC-e repetida, conclusão sem produtos, histórico em outro aparelho, rollback e resultado incerto. Não atribuir sucesso aos testes do backend ainda não executados. iOS físico não testado.
+
+
+## Front remoto, descarte de testes e branch de categorias — 1º de dezembro de 2026
+
+- Na primeira otimização de desempenho, a abertura/atualização manual dos produtos continua remota. A interface pode reaproveitar a projeção após uma confirmação remota bem-sucedida ou uma alteração apenas visual; não introduzir prazo global de cache que esconda mudanças de outros participantes. Notificações não devem prolongar a espera de uma gravação já confirmada e podem reutilizar o inventário recém-confirmado da mesma despensa, preservando sessão e isolamento.
+- O usuário pediu uma atualização manual dos produtos para consultar alterações feitas por outros participantes. A lista de produtos da despensa deve aceitar puxar para atualizar, inclusive vazia ou sem resultados nos filtros, preservando busca, categorias e ordenação.
+- O usuário pediu avançar para o front e autorizou descartar os dados locais de teste do aparelho. A API pessoal passa a ser a fonte de compras/produtos; o cache dessas entidades é substituído por uma leitura remota completa e validada para a despensa/conta. Respostas inválidas ou falhas de leitura não apagam o cache, e outras contas/despensas são preservadas. Listas planejadas permanecem locais durante esta integração.
+- O usuário informou que o redesenho de categorias e cores estava em uma branch ainda não incorporada. Localizada e trazida `origin/feature/Category`, commit `2e09c2e`, sem criar commit de merge. As categorias vigentes são Laticínios, Grãos e Cereais, Limpeza, Bebidas, Hortifruti, Carnes e Aves, Padaria, Enlatados, Doces e Snacks, Higiene Pessoal e Outros. Cores/traduções/componentes vêm dessa branch. IDs remotos são resolvidos por nome a partir do catálogo, nunca por sua posição. A atualização do catálogo local para versão 14 vem da mesma branch; não é uma migration do banco real.
+- O saldo agregado passa a usar `PATCH /pantries/{pantryId}/products/stock` com `productIds` e `delta`. O cliente calcula o delta a partir do saldo mostrado, não de uma leitura posterior que perderia a intenção do clique. O servidor distribui consumo por data crescente e reposição pela mais recente, sem regra especial em datas iguais.
+- Finalização de lista envia a compra/itens pela rota composta e só depois marca a lista no histórico local. Não existe transação distribuída entre API e estado local da lista. Se o servidor confirmou mas a atualização local falha, avisar para conferir a despensa e não repetir o envio. A integração hospedada de listas e sua recuperação de conclusão ainda são etapas posteriores.
+
+## Sem tratamento especial para compras no mesmo dia — 1º de dezembro de 2026
+
+O usuário dispensou o tratamento de desempate entre compras do mesmo dia. Para consumo/reposição agregados, manter a prioridade pela data da compra; entre ocorrências com a mesma data, qualquer uma pode ser escolhida, sem garantia por ordem de inserção. Esta decisão substitui a exigência de 1º de novembro e retira esse caso das pendências e bloqueios da integração. Não exige campo novo nem alteração do esquema. O ajuste agregado continua pendente de implementação; a dispensa do desempate não significa que já foi implementado.
+
+## Contratos implementados na continuação pessoal — 1º de dezembro de 2026
+
+Na cópia pessoal atual, a rota composta adotada é `POST /pantries/{pantryId}/purchases/with-items`, com `items[].totalPrice`; NFC-e envia `qrCodeId` e `fiscalTotal` juntos. Os nomes de rotas do handoff antigo não comprovam disponibilidade nesta cópia. O `price` legado também passa a significar total da ocorrência, sem conversão/apagamento dos registros existentes. A edição preserva total fiscal e total de compras com múltiplas ocorrências; somente compra manual de ocorrência única é recalculada. Exclusão de compras é bloqueada para preservar histórico.
+
+O ajuste de saldo implementado é por ocorrência, via `PATCH /products/{id}/stock` com `delta`. O formulário legado exige saldo esperado para detectar conflito e mantém a compra original. Reposição positiva limpa a data de esgotamento e reativa o indicador; exclusão lógica permanece independente. A garantia de concorrência depende dos escritores seguirem o bloqueio da despensa. Não prometer idempotência de compra manual/delta nem ordem de inserção entre compras do mesmo dia: essa ordem não é recuperável pelo esquema observado. Sem mudança de esquema, implantação ou troca de ambiente do mobile.
+
+## Alvo confirmado na retomada: API pessoal — 1º de dezembro de 2026
+
+O usuário confirmou expressamente que devemos continuar em sua API pessoal `C:\Users\49799078814\Documents\tccsolas\faltaoque.API`, aplicando nela os ajustes identificados na revisão do backend da equipe. Esta orientação substitui a escolha anterior de preparar uma cópia separada do ZIP. Não representa autorização de implantação, mudança de ambiente do mobile, alteração do esquema ou commit/push. A cópia local atual não tem metadados Git nem as implementações de compra composta documentadas no handoff antigo; verificar o código efetivamente presente antes de atribuir-lhe aqueles contratos.
+
+## Autorização para corrigir o backend da equipe em outro chat — 1º de dezembro de 2026
+
+Após receber a revisão do ZIP `faltaoque.API-develop.zip`, o usuário decidiu fazer alterações nesse backend e continuar em outro chat. O alvo passa a ser o código da equipe recebido nesse arquivo, associado ao servidor informado `http://10.105.80.138:8080/`, sem presumir identidade de implantação. O checkout irmão da API pessoal não é o alvo automático. A autorização abrange corrigir código e executar testes pertinentes, mantendo o banco existente sem mudanças de esquema. Não autoriza implantação, alteração automática de ambiente do mobile nem commit/push. Pendências e fonte para retomada estão no início de `current-state.md` e no relatório `../reports/backend-equipe-develop-2026-12-01.md`. Esta é a direção mais recente e prevalece sobre os handoffs anteriores da API pessoal.
+
+## API pessoal de teste e handoff — 1º de dezembro de 2026
+
+- O usuário esclareceu expressamente que a API alterada no checkout irmão `../faltaoque.API` é sua API pessoal, local e de teste. Ela contém apenas dados de teste. As implementações e contratos observados nesse checkout não comprovam atualização da API oficial da equipe, da hospedagem ou do banco implantado.
+- O trabalho nessa API pessoal é autorizado para viabilizar a integração do front, mantendo a proibição de mudanças no esquema. Não alterar automaticamente o ambiente do mobile, publicar mudanças ou tratar o servidor oficial como atualizado.
+- O usuário continuará em outra máquina. O handoff exige levar as alterações do mobile e da API pessoal, que são repositórios separados. Após informar que já havia enviado o código anterior, o usuário autorizou expressamente commit/push da documentação de retomada nos dois repositórios. Não incluir arquivos de ambiente ou segredos. Ponto de parada, branches, testes e próxima validação em `current-state.md`.
+
+## Preço total usando os campos existentes — 1º de dezembro de 2026
+
+O usuário confirmou que o banco utilizado tem somente dados de teste. Para cumprir o SDD sem alterações no esquema, o backend foi alinhado ao preço total por ocorrência: pantry_products.price é o total pago pelo item na compra; purchases.total_price soma esses totais. Quantidade comprada serve para derivar o unitário; saldo não entra no cálculo do total histórico. Na rota composta, o DTO usa totalPrice explicitamente. O nome price das rotas legadas permanece, com a mesma semântica de total. Dados antigos de teste não foram convertidos ou apagados e não devem ser presumidos compatíveis. Essa definição substitui a convenção unitária temporária da implementação anterior.
+
+
+## Integração com o backend da equipe — 1º de dezembro de 2026
+
+O usuário determinou retomar o contexto do mobile sem seguir com seu backend próprio, para tentar usar o backend da equipe. O endereço recebido nesta retomada é `http://10.105.80.138:8080/`, acompanhado de `faltaoque.API-develop.zip`. Usar os contratos efetivamente verificados nesse código/servidor; não presumir disponíveis as rotas compostas implementadas no checkout irmão. Permanecem os requisitos do mobile e a restrição de não alterar o esquema existente. Esta decisão não altera automaticamente a URL configurada no aplicativo.
+
+## Banco existente e validação de compilação — 1º de dezembro de 2026
+
+- O usuário determinou que os ajustes no backend e no mobile utilizem exclusivamente o banco existente. Não adicionar ou alterar tabelas, colunas, índices, constraints ou migrations. As colunas de operação/hash e migrations criadas pelo agente foram retiradas sem aplicação no banco real; alterações humanas anteriores foram preservadas.
+- A compra composta mantém a transação usando as entidades existentes. Sem mecanismo persistido adequado no modelo atual, não prometer deduplicação de reenvios manuais nem repetir gravações após timeout. Conferir o resultado por leitura antes de uma nova ação.
+- O usuário assume a compilação/build; não executar verificações separadas dessa natureza. Manter os testes automatizados relevantes às alterações.
+
+
+## Perfil integrado com e-mail bloqueado — 30 de novembro de 2026
+
+- O usuário autorizou integrar a edição após o ajuste de senha opcional e confirmou que mudar o e-mail ainda quebra o JWT; a correção permanece pendente no backend. O mobile libera Perfil na Home e permite editar nome, cor e senha, mantendo o e-mail visível e sem edição. Por solicitação posterior do usuário, o formulário não exibe mensagem sobre a indisponibilidade da alteração de e-mail. O serviço também impede enviar um e-mail diferente.
+- PUT /users envia o ID de cor resolvido pelo catálogo e omite password quando vazio. A resposta confirmada atualiza a conta ativa e o SecureStore; senha não é persistida. Renovação de JWT preserva os dados mais recentes do perfil. Não há repetição automática de gravações nem alteração da URL do ambiente.
+- Teste real na API local com conta de teste: cadastro 201, edição de nome sem password 200, novo login com a senha original 200 e nome atualizado confirmado; conta de teste excluída com 204. O Swagger ainda marca password como obrigatório, divergindo do comportamento observado. Não testada alteração real de e-mail. Disponibilidade dessas alterações na hospedagem não confirmada.
+- Testes automatizados passaram para omissão/envio de senha, catálogo, persistência, conta divergente, bloqueio de e-mail, 401/403 e resposta atrasada após logout, além dos testes de autenticação, sessão segura, restauração e API de despensas. Sem build/bundle ou validação física Android/iOS nesta etapa. Próxima verificação: nome/cor e senha opcional no aparelho; liberar e-mail somente após conferir a correção do JWT.
+
+
+## 2026-11-30 — Senha opcional e continuidade da sessão na edição de perfil
+
+O usuário informou que a equipe alterará o backend para permitir editar o perfil sem informar senha: omitir password mantém a senha atual; informar nova senha altera a senha, respeitando a validação e confirmação do formulário. Também confirmou que mudar o e-mail atualmente quebra o JWT e que o backend será ajustado para preservar a continuidade da sessão. Ainda não foi confirmado o mecanismo dessa correção nem se haverá retorno de token substituto. São definições acordadas para implementação futura, não correções já disponíveis ou validadas. Conferir o contrato atualizado antes de concluir a integração de PUT /users.
+
+
+## Restauração e renovação do JWT — 30 de novembro de 2026
+
+- Integrado o contrato consultado em http://10.105.81.88:8080/v3/api-docs: GET /users/me retorna UserResponse e GET /auth/refresh recebe Bearer e retorna TokenResponse. O usuário informou que essas correções ainda não foram publicadas na hospedagem.
+- A restauração consulta o próprio perfil, resolve a cor no catálogo e atualiza os dados da conta no SecureStore. Não usa mais GET /users/{id}.
+- O JWT é renovado quando faltam até cinco minutos para expirar: verificação a cada 30 segundos somente com o app ativo, no retorno ao primeiro plano, após reconexão e antes das operações de despensa. Renovações simultâneas do mesmo token compartilham uma chamada; a gravação condicional impede que respostas antigas ressuscitem logout ou substituam outro login. Não há repetição automática das gravações de despensa.
+- Token já vencido ou rejeição 401 exige novo login. Não foi presumida renovação com JWT expirado. Falhas de transporte, armazenamento, resposta inválida e 403 preservam a sessão para nova tentativa; o bloqueio global de conectividade continua vigente.
+- Testes locais de autenticação, restauração, SecureStore, API de despensas e renovação passaram, incluindo concorrência, logout/login durante refresh, isolamento e falhas. Sem build/bundle ou validação física nesta etapa; iOS não testado fisicamente. A configuração local de URL não foi alterada. Para teste real, apontar o ambiente para o servidor local acessível pelo aparelho com uma build que permita HTTP, ou aguardar a publicação HTTPS dos endpoints.
+
+
+## 2026-11-29 — Semântica dos indicadores de produto
+
+O usuário confirmou os campos de produto: `is_in_pantry` inicia como `true` e passa a `false` quando `current_quantity` chega a zero; `expiration_date` é a data de validade; `finish_date` é a data em que o saldo chegou a zero; `is_deleted` passa a `true` quando o usuário exclui o produto. Saldo zero não implica exclusão lógica. Essa definição de `finish_date` é do produto e não esclarece, por si só, `purchases.is_finished` ou `purchases.finish_date`. A regra para atualizar/limpar `finish_date` e reativar `is_in_pantry` após repor um produto zerado ainda não foi explicitada nesta confirmação.
+
+
+## 2026-11-29 — Prioridade para compras e produtos
+
+O usuário escolheu avançar para a integração de compras e produtos, visando concluir a parte principal da despensa, e adiou o trabalho na rota privada usada pela restauração de sessão. Essa pendência permanece registrada, mas não deve ser retomada nesta etapa sem novo direcionamento. A análise do contrato recebido está em `../reports/integracao-compras-api-2026-11-29.md`; divergências não alteram automaticamente os requisitos aprovados do mobile.
+
+
+## 2026-11-28 — Aplicativo bloqueado sem conexão
+
+Por solicitação do usuário, todo o aplicativo fica bloqueado quando o aparelho perde conexão ou as requisições da API falham por transporte, timeout ou indisponibilidade do servidor. Isso inclui as funcionalidades que ainda usam dados locais, pois serão integradas ao backend. Não existe modo offline para uso nesta etapa.
+
+O bloqueio preserva sessão, dados e componentes montados, oferece Tentar novamente e verifica novamente em mudanças da rede e retorno ao primeiro plano. A confirmação de conectividade usa somente consulta pública de leitura; nunca repete automaticamente criação, edição ou exclusão. Respostas de autenticação, permissão ou validação não são tratadas como ausência de conexão. Cards de despensas ficam ocultos enquanto houver erro de carregamento, sem apagar o cache.
+
+
+## 2026-11-28 — Sessão durante o uso, HTTPS e cascata
+
+O usuário confirmou que a API já usa HTTPS e que atualizou a URL no ambiente local. Autorizou remover a dependência e a configuração usadas exclusivamente para liberar HTTP. A remoção da configuração nativa exige nova build para alcançar instalações existentes.
+
+O usuário confirmou a cascata de exclusão de despensas no backend; deixa de ser uma confirmação pendente. Essa confirmação não representa um novo teste físico realizado pelo agente.
+
+Durante o uso, expiração da validade conhecida ou resposta 401 das operações autenticadas de despensa encerra a sessão e mostra o aviso existente no login. Respostas 403 indicam falta de permissão e não removem a sessão, inclusive na restauração. Falhas de rede e de armazenamento preservam a sessão para nova tentativa. Respostas atrasadas de tokens antigos não encerram um novo login.
+
+
+## 2026-11-28 — Trabalho direto no chat
+
+Por preferência do usuário, o agente trabalha diretamente no chat por padrão. Subagentes ficam reservados a situações de necessidade concreta e, quando usados, herdam o modelo e o raciocínio ativos no chat, sujeitos às instruções e à disponibilidade do ambiente.
+
+## 2026-11-28 — Descarte do banco local anterior de despensas
+
+O usuário autorizou descartar as despensas locais existentes e seus dados associados, incluindo listas, compras e produtos. Durante a integração gradual, aprovou manter um cache técnico das despensas da API para vincular e isolar as funcionalidades ainda locais. Esse cache não é a fonte de verdade das despensas; sua remoção completa fica para a integração das funcionalidades dependentes.
+
+## 2026-11-28 — Integração das despensas com a API
+
+O usuário autorizou descartar os dados locais existentes na transição para despensas hospedadas. As despensas exibidas passam a vir da API; listas, compras e produtos continuam locais por enquanto. O usuário informou que, em teoria, excluir uma despensa apaga os dados vinculados no backend; a cascata ainda precisa ser confirmada pela equipe e validada na API. O nome do endereço continua apenas no aparelho.
+
+## 2026-11-27 — Cor do avatar conforme a API
+
+Por solicitação do usuário, o ID de avatar retornado pela API determina a cor exibida no login e na restauração da sessão, por consulta ao catálogo de cores. A paleta do app usa os mesmos códigos do backend, inclusive `#00DD00`; a conversão anterior para `#168A62` foi revertida. Para despensas locais existentes, o verde anteriormente salvo como `#168A62` é exibido como `#00DD00`, preservando o registro. A marca e os demais elementos verdes do tema não foram alterados.
+
+## 2026-11-27 — Cor selecionada no cadastro pela API
+
+O cadastro consulta o catálogo público de cores da API e envia o ID cujo código hexadecimal corresponde à cor escolhida. Não presume IDs nem envia um avatar padrão. Se a rota falhar ou a cor não tiver correspondência única, o cadastro não é enviado. A decisão posterior determina a cor exibida conforme o ID da API e reverte a conversão do verde.
+
+## 2026-11-27 — Sessão em armazenamento seguro
+
+Após conhecer a diferença entre AsyncStorage e SecureStore, o usuário solicitou guardar a sessão no SecureStore. Sessões previamente gravadas no AsyncStorage são migradas para o SecureStore e removidas da chave anterior. A cor do avatar segue o ID e catálogo da API, conforme decisão posterior.
+
+## 2026-11-27 — Autenticação pela API e descarte do banco local antigo
+
+Login e cadastro passam a usar a API. O token da sessão fica no armazenamento local do aparelho, sem colocá-lo no `.env`; a decisão posterior determina o uso de SecureStore. A URL provisória é configuração de ambiente. A decisão posterior substitui o avatar provisório fixo pela consulta ao catálogo e determina a cor conforme a API. O usuário autorizou descartar os dados locais antigos ao retirar as contas do banco local. O esquema 12 não contém `users`; dados das outras funcionalidades continuam locais e usam o ID remoto da conta. O HTTP informado destina-se a testes na rede local.
+
 ## 2026-11-13 — Valor do saldo em estoque
 
 O campo “Preço do lote” no detalhe do produto mostra o preço unitário da compra multiplicado pelo saldo atual do lote. O valor varia com os controles de quantidade e é arredondado para centavos na apresentação. O valor originalmente pago permanece no histórico. Quando houver compras agrupadas, o detalhe continua mostrando o lote selecionado pelo fluxo existente.
@@ -78,6 +245,8 @@ formato inválido devem interromper a leitura/gravação; nunca substituir o his
 conteúdo inválido deve ser explícita e não pode apagar estados de leitura, dispensa, tratamento ou anúncio.
 
 ## 2026-11-01 — Desempate da ocorrência mais recente
+
+Registro histórico: a exigência de desempate por inserção foi substituída pela decisão de 1º de dezembro de 2026, que dispensa tratamento especial para compras do mesmo dia.
 
 Ao exibir um grupo zerado ou aumentar o saldo agregado, escolher a ocorrência da compra mais recente. Como
 `purchase_date`

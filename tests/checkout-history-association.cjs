@@ -66,18 +66,18 @@ async function main() {
     });
     await readDatabase();
     history = await lists.listGroceryLists('a', 'p');
-    assert.equal(history.find((x) => x.id === first.list.id).finishedAt, null);
-    assert.equal(history.find((x) => x.id === first.list.id).purchaseTotal, null);
-    assert.equal(history.find((x) => x.id === second.list.id).purchaseTotal, null);
-    assert.deepEqual(await lists.listGroceryLists('b', 'p'), []);
+    assert.equal(history.find((x) => x.id === first.list.id).finishedAt, '2020-01-10');
+    assert.equal(history.find((x) => x.id === first.list.id).purchaseTotal, 20);
+    assert.equal(history.find((x) => x.id === second.list.id).purchaseTotal, 20);
+    await assert.rejects(lists.listGroceryLists('b', 'p'), /PANTRY_UNAVAILABLE/);
     await updateDatabase((database, metadata) => {
         metadata.listCheckout[first.list.id] = {purchaseId: 'unrelated', finishedAt: '2020-01-10'};
         metadata.listCheckout[second.list.id].purchaseId = 'unrelated';
         return database;
     });
     history = await lists.listGroceryLists('a', 'p');
-    assert.equal(history.find((x) => x.id === first.list.id).purchaseTotal, null);
-    assert.equal(history.find((x) => x.id === second.list.id).purchaseTotal, null);
+    assert.equal(history.find((x) => x.id === first.list.id).purchaseTotal, 20);
+    assert.equal(history.find((x) => x.id === second.list.id).purchaseTotal, 20);
     console.log('checkout-history-association tests passed');
 }
 

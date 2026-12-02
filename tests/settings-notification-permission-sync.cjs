@@ -77,6 +77,8 @@ function createHarness({permissionReads, syncResults = []}) {
         '../../components/DangerActionButton': 'DangerActionButton',
         '../../components/ModalActionButton': 'ModalActionButton',
         '../../components/ScreenSectionHeading': 'ScreenSectionHeading',
+        '../../components/FormattedDocument': 'FormattedDocument',
+        '../../components/FormattedDocument/styles': {DocumentLink: 'DocumentLink'},
         '../../assets/icons/export': components,
         '../../contexts/AuthContext': {
             useAuth: () => ({

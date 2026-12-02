@@ -5,6 +5,7 @@ import {useAppPreferences} from '../../contexts/AppPreferencesContext';
 import {COLOR_OPTION_ROWS} from '../../constants/colorOptions';
 import {AngleIcon, CancelCircleIcon, CheckIcon, LocationIcon, PantryIcon, PenIcon} from '../../assets/icons/export';
 import FormField from '../FormField';
+import {PantryMembersPanel} from '../PantrySharing';
 import DangerActionButton from '../DangerActionButton';
 import ModalActionButton from '../ModalActionButton';
 import PlaceSearchField from '../PlaceSearchField';
@@ -27,7 +28,7 @@ import {
     Content,
 } from './styles';
 
-export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClose, onSave, pantry = null, visible}) {
+export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClose, onSave, onLeft, pantry = null, visible}) {
     const {t} = useAppPreferences();
     const isEditing = Boolean(pantry?.id);
     const [name, setName] = useState('');
@@ -40,6 +41,7 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
     const colorPickerProgress = useRef(new Animated.Value(0)).current;
+    const submissionLockRef = useRef(false);
 
     useEffect(() => {
         if (visible) {
@@ -118,6 +120,10 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
     };
 
     const handleConfirm = async () => {
+        if (busy || submissionLockRef.current) {
+            return;
+        }
+
         const nextErrors = {
             name: name.trim() ? undefined : t('pantryForm.nameError'),
             color: color ? undefined : t('pantryForm.colorError'),
@@ -130,8 +136,10 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
             return;
         }
 
+        submissionLockRef.current = true;
+        setIsSubmitting(true);
+
         try {
-            setIsSubmitting(true);
             const payload = {
                 color,
                 name: name.trim(),
@@ -140,6 +148,7 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
             };
             await (isEditing ? onSave : onCreate)?.(payload);
         } finally {
+            submissionLockRef.current = false;
             setIsSubmitting(false);
         }
     };
@@ -224,6 +233,7 @@ export function PantryFormModal({busy = false, onCreate, onDelete, onRequestClos
                             }}
                         />
                         {!isEditing ? renderColorPicker() : null}
+                        {isEditing && visible ? <PantryMembersPanel pantry={pantry} disabled={busy || isSubmitting} onLeft={onLeft ?? onRequestClose}/> : null}
                         {isEditing ? <DangerActionButton disabled={busy || isSubmitting} onPress={onDelete}
                                                          text={t('pantryForm.delete')}/> : null}
                         <Actions>

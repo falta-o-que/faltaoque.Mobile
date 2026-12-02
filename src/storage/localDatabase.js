@@ -4,9 +4,21 @@ import * as Crypto from 'expo-crypto';
 const DATABASE_KEY = '@faltaoque/database';
 const VERSION_KEY = '@faltaoque/database-schema-version';
 const PENDING_WRITE_KEY = '@faltaoque/database-pending-write';
-const CURRENT_SCHEMA_VERSION = 11;
+const CURRENT_SCHEMA_VERSION = 14;
+const RESETTABLE_SCHEMA_VERSIONS = new Set([1, 8, 9, 10, 11, 12]);
 
-export const CATEGORY_NAMES = ['bebidas', 'organicos', 'limpezaHigiene', 'integraisCereais', 'frescos', 'carnes', 'outros'];
+// Same order as the backend `categories` migration (IDs 1..11). Keep in sync with src/domain/categories.js.
+export const CATEGORY_NAMES = ['laticinios', 'graosCereais', 'limpeza', 'bebidas', 'hortifruti', 'carnesAves', 'padaria', 'enlatados', 'docesSnacks', 'higienePessoal', 'outros'];
+// Schema 13 used the original local categories. Products are remapped instead of discarded.
+const V13_CATEGORY_MAP = {
+    bebidas: 'bebidas',
+    organicos: 'hortifruti',
+    limpezaHigiene: 'limpeza',
+    integraisCereais: 'graosCereais',
+    frescos: 'hortifruti',
+    carnes: 'carnesAves',
+    outros: 'outros',
+};
 const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
     id: 2, name: 'Azul claro', hex_code: '#75C1E0'
 }, {id: 3, name: 'Azul escuro', hex_code: '#1E2B5E'}, {id: 4, name: 'Azul', hex_code: '#0031F5'}, {
@@ -15,10 +27,9 @@ const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
     id: 8, name: 'Verde', hex_code: '#36B83F'
 }, {id: 9, name: 'Verde claro', hex_code: '#97F7CD'}, {id: 10, name: 'Vermelho', hex_code: '#FF0505'}, {
     id: 11, name: 'Laranja', hex_code: '#FFB405'
-}, {id: 12, name: 'Verde limão', hex_code: '#168A62'},];
+}, {id: 12, name: 'Verde limão', hex_code: '#00DD00'},];
 
 const emptyTables = () => ({
-    users: [],
     colors: colorRows.map((row) => ({...row})),
     pantries: [],
     users_pantries: [],
@@ -32,7 +43,6 @@ const emptyTables = () => ({
 });
 
 const TABLE_FIELDS = {
-    users: ['id', 'name', 'email', 'password', 'avatar_id', 'role', 'is_active'],
     colors: ['id', 'name', 'hex_code'],
     pantries: ['id', 'title', 'location', 'location_name', 'color_id', 'share_invite_id'],
     users_pantries: ['user_id', 'pantry_id'],
@@ -47,7 +57,7 @@ const TABLE_FIELDS = {
 
 const byId = (rows, id) => rows.find((row) => row.id === id);
 const categoryId = (name, categories) => categories.find((row) => row.name === name)?.id ?? categories[categories.length - 1]?.id ?? 1;
-const displayColor = (value) => String(value ?? '').toLowerCase() === '#00dd00' ? '#168A62' : value;
+const displayColor = (value) => String(value ?? '').toLowerCase() === '#168a62' ? '#00DD00' : value;
 const colorId = (value, colors) => colors.find((row) => String(displayColor(row.hex_code)).toLowerCase() === String(displayColor(value)).toLowerCase())?.id ?? colors[0]?.id ?? 1;
 
 function normalizeDatabase(value) {
@@ -62,7 +72,6 @@ function normalizeDatabase(value) {
         }
     }
     const ids = (tableName) => new Set(value[tableName].map((row) => row.id));
-    const userIds = ids('users');
     const colorIds = ids('colors');
     const pantryIds = ids('pantries');
     const inviteIds = ids('pantries_invites');
@@ -70,20 +79,20 @@ function normalizeDatabase(value) {
     const categoryIds = ids('categories');
     const groceryListIds = ids('grocery_lists');
     const marketIds = ids('markets');
-    const emails = value.users.map((row) => row.email);
     const duplicatePrimaryKey = tableNames.some((tableName) => {
         if (tableName === 'users_pantries') return false;
         const keys = value[tableName].map((row) => row.id);
         return new Set(keys).size !== keys.length;
     });
     const memberships = value.users_pantries.map((row) => `${row.user_id}:${row.pantry_id}`);
-    if (duplicatePrimaryKey || new Set(memberships).size !== memberships.length || new Set(emails).size !== emails.length || value.users.some((row) => !colorIds.has(row.avatar_id)) || value.pantries.some((row) => !colorIds.has(row.color_id) || (row.share_invite_id != null && !inviteIds.has(row.share_invite_id)) || (row.location_name != null && typeof row.location_name !== 'string')) || value.markets.some((row) => !/^\d{8}$/.test(String(row.cep ?? '')) || ((row.latitude == null) !== (row.longitude == null)) || (row.latitude != null && (!Number.isFinite(row.latitude) || row.latitude < -90 || row.latitude > 90)) || (row.longitude != null && (!Number.isFinite(row.longitude) || row.longitude < -180 || row.longitude > 180))) || value.users_pantries.some((row) => !userIds.has(row.user_id) || !pantryIds.has(row.pantry_id)) || value.purchases.some((row) => !pantryIds.has(row.pantry_id) || (row.market_id != null && !marketIds.has(row.market_id))) || value.pantry_products.some((row) => !purchaseIds.has(row.purchase_id) || !categoryIds.has(row.category_id)) || value.grocery_lists.some((row) => !pantryIds.has(row.pantry_id) || (row.market_id != null && !marketIds.has(row.market_id))) || value.grocery_list_products.some((row) => !groceryListIds.has(row.grocery_list_id) || !categoryIds.has(row.category_id))) {
+    if (duplicatePrimaryKey || new Set(memberships).size !== memberships.length || value.pantries.some((row) => !colorIds.has(row.color_id) || (row.share_invite_id != null && !inviteIds.has(row.share_invite_id)) || (row.location_name != null && typeof row.location_name !== 'string')) || value.markets.some((row) => !/^\d{8}$/.test(String(row.cep ?? '')) || ((row.latitude == null) !== (row.longitude == null)) || (row.latitude != null && (!Number.isFinite(row.latitude) || row.latitude < -90 || row.latitude > 90)) || (row.longitude != null && (!Number.isFinite(row.longitude) || row.longitude < -180 || row.longitude > 180))) || value.users_pantries.some((row) => !pantryIds.has(row.pantry_id)) || value.purchases.some((row) => !pantryIds.has(row.pantry_id) || (row.market_id != null && !marketIds.has(row.market_id))) || value.pantry_products.some((row) => !purchaseIds.has(row.purchase_id) || !categoryIds.has(row.category_id)) || value.grocery_lists.some((row) => !pantryIds.has(row.pantry_id) || (row.market_id != null && !marketIds.has(row.market_id))) || value.grocery_list_products.some((row) => !groceryListIds.has(row.grocery_list_id) || !categoryIds.has(row.category_id))) {
         throw new Error('Os vínculos locais não correspondem às relações do modelo recebido.');
     }
     return value;
 }
 
 let uncertainWrite = null;
+let pendingInitialization = null;
 const localMetadataByDatabase = new WeakMap();
 
 function normalizeLocalMetadata(value) {
@@ -139,14 +148,50 @@ async function persistDatabase(database, localMetadata = getDatabaseLocalMetadat
     return normalized;
 }
 
-async function initializeDatabase() {
-    if (uncertainWrite || await AsyncStorage.getItem(PENDING_WRITE_KEY)) throw new Error('DATABASE_WRITE_UNCERTAIN');
-    return persistDatabase(emptyTables());
+function migrateV13Tables(tables) {
+    const categories = emptyTables().categories;
+    const nextIdByLegacyId = new Map(tables.categories.map((row) => [row.id, categoryId(V13_CATEGORY_MAP[row.name] ?? 'outros', categories)]));
+    const remap = (row) => ({...row, category_id: nextIdByLegacyId.get(row.category_id)});
+    return {
+        ...tables,
+        categories,
+        pantry_products: tables.pantry_products.map(remap),
+        grocery_list_products: tables.grocery_list_products.map(remap),
+    };
+}
+
+async function initializeDatabase(expectedSerializedDatabase, migration = null) {
+    if (!pendingInitialization) {
+        const initialization = (async () => {
+            if (uncertainWrite || await AsyncStorage.getItem(PENDING_WRITE_KEY)) throw new Error('DATABASE_WRITE_UNCERTAIN');
+            // AsyncStorage has no compare-and-swap. Recheck the value immediately before
+            // initializing so an already-committed database is never replaced by a stale read.
+            if (await AsyncStorage.getItem(DATABASE_KEY) !== expectedSerializedDatabase) return null;
+            if (!migration) return persistDatabase(emptyTables());
+            const migrated = await persistDatabase(migration.tables, migration.localMetadata);
+            localMetadataByDatabase.set(migrated, migration.localMetadata);
+            return migrated;
+        })();
+        const trackedInitialization = initialization.finally(() => {
+            if (pendingInitialization === trackedInitialization) pendingInitialization = null;
+        });
+        pendingInitialization = trackedInitialization;
+    }
+    const initialized = await pendingInitialization;
+    return initialized ?? readDatabase();
+}
+
+function validateEnvelope(parsed, hasEnvelope) {
+    if (!hasEnvelope) return;
+    const envelopeKeys = Object.keys(parsed).sort().join('|');
+    if ((!['tables|version', 'operationId|tables|version', 'localMetadata|operationId|tables|version'].includes(envelopeKeys)) || typeof parsed.version !== 'number' || (Object.hasOwn(parsed, 'operationId') && (typeof parsed.operationId !== 'string' || !parsed.operationId))) {
+        throw new Error('O banco local não corresponde ao formato esperado. Os dados foram preservados.');
+    }
 }
 
 export async function readDatabase() {
     const serializedDatabase = await AsyncStorage.getItem(DATABASE_KEY);
-    if (serializedDatabase === null) return initializeDatabase();
+    if (serializedDatabase === null) return initializeDatabase(null);
 
     let parsed;
     try {
@@ -156,7 +201,7 @@ export async function readDatabase() {
         throw error;
     }
     const hasEnvelope = parsed && typeof parsed === 'object' && (Object.hasOwn(parsed, 'version') || Object.hasOwn(parsed, 'tables'));
-    // Existing version 11 installations stored the version in a separate key.
+    // Current-schema installations may still store the version in a separate key.
     const serializedVersion = hasEnvelope ? parsed.version : await AsyncStorage.getItem(VERSION_KEY);
     const storedVersion = Number(serializedVersion);
     if (serializedVersion === null || serializedVersion === '' || !Number.isInteger(storedVersion) || storedVersion < 1) {
@@ -165,17 +210,31 @@ export async function readDatabase() {
     if (storedVersion > CURRENT_SCHEMA_VERSION) {
         throw new Error('O banco local foi criado por uma versão mais recente do aplicativo. Os dados foram preservados.');
     }
-    if (storedVersion < CURRENT_SCHEMA_VERSION) return initializeDatabase();
-    const envelopeKeys = hasEnvelope ? Object.keys(parsed).sort().join('|') : '';
-    if (hasEnvelope && ((!['tables|version', 'operationId|tables|version', 'localMetadata|operationId|tables|version'].includes(envelopeKeys)) || typeof parsed.version !== 'number' || (Object.hasOwn(parsed, 'operationId') && (typeof parsed.operationId !== 'string' || !parsed.operationId)))) {
-        throw new Error('O banco local não corresponde ao formato esperado. Os dados foram preservados.');
+    if (storedVersion === 13) {
+        validateEnvelope(parsed, hasEnvelope);
+        const legacyTables = normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
+        const localMetadata = normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null);
+        return initializeDatabase(serializedDatabase, {tables: migrateV13Tables(legacyTables), localMetadata});
     }
+    if (storedVersion < CURRENT_SCHEMA_VERSION) {
+        if (!RESETTABLE_SCHEMA_VERSIONS.has(storedVersion)) {
+            throw new Error('A versão do banco local é desconhecida. Os dados foram preservados.');
+        }
+        if (storedVersion === 12) {
+            validateEnvelope(parsed, hasEnvelope);
+            normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
+            normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null);
+        }
+        return initializeDatabase(serializedDatabase);
+    }
+    validateEnvelope(parsed, hasEnvelope);
     const database = normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
     localMetadataByDatabase.set(database, normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null));
     return database;
 }
 
 export async function writeDatabase(database) {
+    if (pendingInitialization) await pendingInitialization;
     await persistDatabase(database);
 }
 

@@ -44,6 +44,22 @@ hosted through `grocery_lists` and related tables. For NFC-e identity, extract t
 in the QR URL; the backend field and API contract remain unconfirmed. Do not implement the older local-only list or QR
 fingerprint proposals as the target hosted behavior.
 
+## Personal test API and cross-machine handoff
+
+The sibling `../faltaoque.API` checkout is Miguel's personal local test API. Changes there are authorized for experimentation and mobile integration; they do not establish the contract or deployment state of the team's official hosted API. The user confirmed that this test environment contains only test data. Do not assume the hosted API has received these changes, switch the mobile environment automatically, or delete/convert test records without authorization.
+
+The latest resumption explicitly targets that personal API for fixes identified in the team-backend review. Current contracts are documented in that API's `docs/purchases-and-stock.md` and the latest mobile memory entries. Inspect actual Git state before claiming a branch, synchronization, or an implemented contract; the older handoff's missing Git metadata no longer describes the current machine. Do not overwrite this copy to recreate an earlier checkout. Aggregate stock operations prioritize purchase date and may choose any occurrence when dates tie; the user explicitly waived special same-day handling. Do not require insertion order or treat ties as an integration blocker.
+
+The user requested incorporating the redesigned categories and colors from `origin/feature/Category`. Use `src/domain/categories.js` and the current theme as the maintained catalog, and resolve API category IDs by name. The user authorized discarding local test inventory when activating remote purchases/products. Replace the scoped inventory projection only after a complete validated read; preserve other accounts, unrelated pantries, and cached data on failures or invalid responses. Grocery lists and checkout history remain local during this transition. Never describe remote purchase creation plus local list completion as one atomic transaction, or retry a purchase automatically after an uncertain result.
+
+For cross-machine handoffs, inspect and record the branch, observed commit, and uncommitted changes in both repositories. The mobile repository alone does not carry changes made in the sibling API checkout. Record the next real HTTP/device check and the difference between automated in-memory tests and target-environment validation. Do not commit, push, copy secrets, or claim synchronization unless explicitly requested and completed.
+
+## Existing database constraint
+
+Use only the existing database schema for backend and mobile integration work. Do not add or alter tables, columns, indexes, constraints, or migrations. Preserve pre-existing human edits. Do not repurpose fiscal fields to deduplicate manual purchases or promise retry safety without an existing durable mechanism. Surface incompatible requirements instead of changing the schema.
+
+The user handles compilation and builds: do not run standalone compilation/build checks. Continue running relevant automated behavioral tests.
+
 ## Implement mobile code
 
 - Target React Native with Expo SDK 57 and JavaScript. Before writing Expo-dependent code, consult the exact versioned
@@ -83,7 +99,8 @@ Inspect the working tree before editing and preserve unrelated human changes. Tr
 
 Always run the relevant automated tests after implementation; when no test script is provided, discover and run the
 repository's local test harnesses. Do not use ADB to run tests. Persistence and domain work should exercise failure
-paths and account isolation. A UI slice should at least bundle successfully and be checked against its Figma reference.
+paths and account isolation. The user handles Expo build verification; do not run Expo to verify builds unless the user
+asks. Check UI slices against the Figma reference when applicable and report when a bundle was not verified by the agent.
 Camera, NFC-e, and lifecycle behavior require an Android physical-device validation note; explicitly report when iOS was
 not physically tested.
 

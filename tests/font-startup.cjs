@@ -33,6 +33,7 @@ const ActivityIndicator = () => null;
 const RootNavigator = () => null;
 const ThemeProvider = () => null;
 const mocks = {
+    './components/ConnectionGate': {__esModule: true, default: () => null},
     react: {useMemo: (fn) => fn()},
     'react/jsx-runtime': {jsx: node, jsxs: node},
     'react-native': {ActivityIndicator, Platform: {OS: 'android', select: (values) => values.android}},
@@ -71,7 +72,7 @@ assert.notEqual(rendered.type, ActivityIndicator, 'loaded fonts must enter the a
 let provider = rendered.type(rendered.props);
 assert.equal(provider.type, ThemeProvider);
 assert.equal(provider.props.theme.fonts.families.inter.regular, 'Inter_400Regular');
-let authNode = provider.props.children;
+let authNode = provider.props.children.props.children;
 let content = authNode.props.children;
 assert.equal(content.type(content.props).type, RootNavigator, 'loaded fonts must allow navigation');
 
@@ -85,7 +86,7 @@ for (const family of ['inter', 'poppins']) {
         assert.equal(provider.props.theme.fonts.families[family][weight], 'sans-serif');
     }
 }
-authNode = provider.props.children;
+authNode = provider.props.children.props.children;
 content = authNode.props.children;
 assert.equal(content.type(content.props).type, RootNavigator, 'font failure must still allow navigation');
 console.log('font-startup tests passed');

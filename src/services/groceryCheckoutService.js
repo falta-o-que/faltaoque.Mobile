@@ -1,13 +1,13 @@
-import * as Crypto from 'expo-crypto';
 import {normalizeDateOnly} from '../domain/dateValidation';
 import {PRODUCT_CATEGORIES, PRODUCT_UNITS} from '../domain/productValidation';
 import {arePresentationsCompatible} from '../domain/groceryCheckoutReconciliation';
 import {isDisposableBagFiscalItem} from '../domain/fiscalItems';
 import {findOrCreateLocalMarket} from '../repositories/marketRepository';
-import {getCategoryId, updateDatabase} from '../storage/localDatabase';
+import {updateDatabase} from '../storage/localDatabase';
 import {listGroceryLists} from './groceryListService';
+import {createRemotePurchase} from './remoteInventoryService';
 
-const UNIT_ID = {g: 1, kg: 2, ml: 3, L: 4};
+const pendingCheckouts = new Set();
 const decimal = (value) => {
     const text = String(value ?? '').trim().replace(',', '.');
     return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : NaN;
@@ -31,7 +31,7 @@ function normalizeCheckoutItem(item, listItemsById) {
     const unit = contentValue == null ? null : item.unit;
     const enteredPrice = decimal(item.priceInput);
     const totalPrice = item.priceMode === 'unit' ? Math.round(enteredPrice * quantity * 100) / 100 : enteredPrice;
-    if (!name || name.length > 120 || (brand && brand.length > 100)) throw new Error('CHECKOUT_ITEM_IDENTITY_INVALID');
+    if (!name || name.length > 100 || (brand && brand.length > 100)) throw new Error('CHECKOUT_ITEM_IDENTITY_INVALID');
     if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('CHECKOUT_ITEM_QUANTITY_INVALID');
     if (contentValue != null && (!Number.isFinite(contentValue) || contentValue <= 0 || !PRODUCT_UNITS.includes(unit))) {
         throw new Error('CHECKOUT_ITEM_MEASURE_INVALID');
@@ -52,8 +52,14 @@ function normalizeCheckoutItem(item, listItemsById) {
     return {name, brand, quantity, contentValue, unit, totalPrice, category: item.category};
 }
 
-// One local transaction creates a purchase and its separate product occurrences.
-export async function finalizeGroceryCheckout({
+export async function finalizeGroceryCheckout(input) {
+    const key = JSON.stringify([input.accountId, input.pantryId, input.listId]);
+    if (pendingCheckouts.has(key)) throw new Error('CHECKOUT_LIST_INACTIVE');
+    pendingCheckouts.add(key);
+    try { return await finalize(input); } finally { pendingCheckouts.delete(key); }
+}
+
+async function finalize({
                                                   accountId,
                                                   pantryId,
                                                   listId,
@@ -88,60 +94,13 @@ export async function finalizeGroceryCheckout({
         throw new Error('CHECKOUT_REVIEW_REQUIRED');
     }
     const products = checkoutItems.filter((item) => item.included).map((item) => normalizeCheckoutItem(item, listItemsById));
-    const purchaseId = Crypto.randomUUID();
-    await updateDatabase((database, localMetadata) => {
-        if (!database.users_pantries.some((row) => row.user_id === accountId && row.pantry_id === pantryId)) {
-            throw new Error('PANTRY_UNAVAILABLE');
-        }
-        const storedList = database.grocery_lists.find((row) => row.id === listId && row.pantry_id === pantryId);
-        if (!storedList || !storedList.is_active) throw new Error('CHECKOUT_LIST_ALREADY_FINISHED');
-        if (!database.grocery_list_products.some((item) => item.grocery_list_id === listId)) {
-            throw new Error('EMPTY_GROCERY_LIST');
-        }
-        if (mode === 'nfce' && database.purchases.some((row) => row.pantry_id === pantryId && String(row.qr_code_id ?? '').trim() === String(purchase.qrCodeId).trim())) {
-            throw new Error('DUPLICATE_FISCAL_NOTE');
-        }
-        const resolved = findOrCreateLocalMarket(database.markets, market ?? null);
-        const includedProductsTotal = Math.round(products.reduce((sum, product) => sum + product.totalPrice, 0) * 100) / 100;
-        const actualTotalPrice = mode === 'nfce' ? decimal(purchase.totalAmount) : includedProductsTotal;
-        const purchaseRow = products.length || mode === 'nfce' ? {
-            id: purchaseId,
-            title: list.name,
-            location: market?.cep ?? null,
-            market_id: resolved.marketId,
-            purchase_date: date,
-            total_price: actualTotalPrice,
-            total_products: products.length,
-            is_finished: true,
-            finish_date: date,
-            qr_code_id: mode === 'nfce' ? purchase.qrCodeId : null,
-            pantry_id: pantryId,
-        } : null;
-        localMetadata.listCheckout[listId] = {purchaseId: purchaseRow?.id ?? null, finishedAt: date};
-        const rows = products.map((product) => ({
-            id: Crypto.randomUUID(),
-            name: product.name,
-            quantity: product.quantity,
-            current_quantity: product.quantity,
-            is_in_pantry: true,
-            content_value: product.contentValue,
-            unit_of_measure: UNIT_ID[product.unit] ?? null,
-            price: product.totalPrice,
-            brand: product.brand,
-            expiration_date: null,
-            finish_date: null,
-            is_deleted: false,
-            purchase_id: purchaseId,
-            category_id: getCategoryId(database, product.category),
-        }));
-        return {
-            ...database,
-            markets: resolved.markets,
-            purchases: purchaseRow ? [...database.purchases, purchaseRow] : database.purchases,
-            pantry_products: [...database.pantry_products, ...rows],
-            grocery_lists: database.grocery_lists.map((row) => row.id === listId ? {
-                ...row, market_id: resolved.marketId, location: market?.cep ?? null, is_active: false,
-            } : row),
-        };
+    await createRemotePurchase({
+        accountId, pantryId, listId, expectedRevision: list.remoteRevision,
+        estimatedPrice: list.estimatedPrice ?? null,
+        title: list.name, purchasedAt: date, market,
+        products, qrCodeId: mode === 'nfce' ? purchase.qrCodeId : null,
+        fiscalTotal: mode === 'nfce' ? decimal(purchase.totalAmount) : null,
     });
+    try { await listGroceryLists(accountId, pantryId); }
+    catch (cause) { const error = new Error('PRODUCT_REMOTE_COMMITTED'); error.remoteCommitted = true; error.cause = cause; throw error; }
 }

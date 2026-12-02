@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, Alert, Modal} from 'react-native';
+import {Alert, Modal} from 'react-native';
 import FormField from '../FormField';
 import DateField from '../DateField';
 import PlaceSearchField from '../PlaceSearchField';
@@ -715,8 +715,6 @@ export default function GroceryCheckoutReview({
                 {incompleteIncludedItems.length ? <ErrorText accessibilityLiveRegion="polite">
                     {t(incompleteIncludedItems.length === 1 ? 'shopping.incompleteProducts.one' : 'shopping.incompleteProducts.other', {count: incompleteIncludedItems.length})}
                 </ErrorText> : null}
-                {busy ?
-                    <ActivityIndicator accessibilityLabel={t('shopping.confirmingPurchase')} color="#168a62"/> : null}
                 {isFiscal && previousStages.length > 0 ?
                     <Choice accessibilityRole="button" disabled={busy} onPress={previousStep}>
                         <ChoiceText>{t('shopping.backOneStep')}</ChoiceText>

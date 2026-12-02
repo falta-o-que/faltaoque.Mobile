@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, FlatList, Platform} from 'react-native';
+import {FlatList, Platform} from 'react-native';
 import {usePreventRemove} from '@react-navigation/native';
 import {useTheme} from 'styled-components/native';
 import PlaceSearchField from '../../components/PlaceSearchField';
@@ -270,8 +270,6 @@ export default function NfceReviewScreen({route, navigation}) {
                 }}><CategoryButtonText>{pending === 1 ? t('nfce.missingCategoryOne') : t('nfce.missingCategoryMany', {count: pending})} · {t('nfce.resolve')}</CategoryButtonText></Progress> : null}
                 {submitError ? <ErrorText accessibilityLiveRegion="polite"
                                           accessibilityRole="alert">{submitError}</ErrorText> : null}
-                {saving ? <ActivityIndicator color={theme.colors.primary.Green}
-                                             accessibilityLabel={t('nfce.adding')}/> : null}
                 <ButtonClick variant="success" disabled={saving || completed || !selected.length} onPress={confirm}
                              title={saving ? t('nfce.saving') : t('nfce.save')}/>
             </Footer>
