@@ -174,12 +174,13 @@ async function mutateScope(accountId, pantryId, mutate) {
     });
 }
 
-export function listGroceryLists(accountId, pantryId) {
-    return queueRemoteScope(accountId, pantryId, () => readGroceryLists(accountId, pantryId));
+export function listGroceryLists(accountId, pantryId, {refreshInventory = true} = {}) {
+    return queueRemoteScope(accountId, pantryId, () => readGroceryLists(accountId, pantryId, {refreshInventory}));
 }
-async function readGroceryLists(accountId, pantryId) {
+async function readGroceryLists(accountId, pantryId, {refreshInventory}) {
     const scope = scopeKey(accountId, pantryId);
-    await syncRemoteInventory(accountId, pantryId);
+    if (refreshInventory) await syncRemoteInventory(accountId, pantryId);
+    else await assertInventorySession(accountId);
     const remoteViews = await syncListProjection(accountId, pantryId);
     await updateDatabase((database) => {
         if (!database.users_pantries.some((row) => row.user_id === scope.accountId && row.pantry_id === scope.pantryId)) return database;

@@ -134,6 +134,7 @@ export default function GroceryListScreen({navigation, route}) {
     const [pantry, setPantry] = useState(null);
     const [lists, setLists] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState(null);
     const [activeModal, setActiveModal] = useState(null);
     const [activeListId, setActiveListId] = useState(null);
@@ -152,6 +153,9 @@ export default function GroceryListScreen({navigation, route}) {
     const [selectedSuggestionByList, setSelectedSuggestionByList] = useState({});
     const [loadingSuggestionListId, setLoadingSuggestionListId] = useState(null);
     const suggestionGenerationRef = useRef(0);
+    const screenFocusedRef = useRef(false);
+    const readVersionRef = useRef(0);
+    const refreshRequestRef = useRef(null);
     const [checkoutMode, setCheckoutMode] = useState('manual');
     const [checkoutPurchase, setCheckoutPurchase] = useState(null);
     const [checkoutItems, setCheckoutItems] = useState([]);
@@ -162,9 +166,11 @@ export default function GroceryListScreen({navigation, route}) {
     const [pantryOccurrences, setPantryOccurrences] = useState([]);
 
     const refresh = useCallback(async () => {
+        const readVersion = ++readVersionRef.current;
         suggestionGenerationRef.current += 1;
         const [pantries, storedLists] = await Promise.all([listPantries(account?.id, {includeProductCounts: false}), groceryListService.listGroceryLists(account?.id, pantryId),]);
         const found = pantries.find((entry) => entry.id === pantryId);
+        if (!screenFocusedRef.current || readVersion !== readVersionRef.current) return;
         if (!found) throw new Error('Esta despensa não está disponível para sua conta.');
         setPantry(found);
         setLists(storedLists);
@@ -176,6 +182,10 @@ export default function GroceryListScreen({navigation, route}) {
 
     useFocusEffect(useCallback(() => {
         let active = true;
+        screenFocusedRef.current = true;
+        const readVersion = ++readVersionRef.current;
+        refreshRequestRef.current = null;
+        setRefreshing(false);
         suggestionGenerationRef.current += 1;
         setLoading(true);
         setPantry(null);
@@ -187,7 +197,7 @@ export default function GroceryListScreen({navigation, route}) {
             return Promise.all([listPantries(account?.id, {includeProductCounts: false}), groceryListService.listGroceryLists(account?.id, pantryId), getCollapsedGroceryListIds(account?.id, pantryId),]);
         })()
             .then(([pantries, storedLists, storedCollapsedIds]) => {
-                if (!active) return;
+                if (!active || readVersion !== readVersionRef.current) return;
                 const found = pantries.find((entry) => entry.id === pantryId);
                 const activeListIds = new Set(storedLists.filter((list) => list.status === 'active').map((list) => list.id));
                 const validCollapsedIds = storedCollapsedIds.filter((id) => activeListIds.has(id));
@@ -199,19 +209,50 @@ export default function GroceryListScreen({navigation, route}) {
             })
             .catch((loadError) => {
                 console.error('[GroceryListScreen] Falha ao carregar listas:', loadError);
-                if (active) {
+                if (active && readVersion === readVersionRef.current) {
                     setPantry(null);
                     setError(t('shopping.loadListsError'));
                 }
             })
             .finally(() => {
-                if (active) setLoading(false);
+                if (active && readVersion === readVersionRef.current) setLoading(false);
             });
         return () => {
             active = false;
+            screenFocusedRef.current = false;
+            readVersionRef.current += 1;
+            refreshRequestRef.current = null;
             suggestionGenerationRef.current += 1;
         };
     }, [account?.id, pantryId, t]));
+
+    const handleRefresh = useCallback(() => {
+        if (!screenFocusedRef.current || !pantry || loading || busy) return;
+        if (refreshRequestRef.current) return refreshRequestRef.current.promise;
+        const request = {};
+        refreshRequestRef.current = request;
+        const readVersion = ++readVersionRef.current;
+        suggestionGenerationRef.current += 1;
+        setRefreshing(true);
+        request.promise = groceryListService.listGroceryLists(account?.id, pantryId, {refreshInventory: false}).then((storedLists) => {
+            if (!screenFocusedRef.current || refreshRequestRef.current !== request || readVersion !== readVersionRef.current) return;
+            setLists(storedLists);
+            setSuggestionPanelListId(null);
+            setSuggestionOptionsByList({});
+            setSelectedSuggestionByList({});
+            setLoadingSuggestionListId(null);
+            setError(null);
+        }).catch((cause) => {
+            if (screenFocusedRef.current && refreshRequestRef.current === request && readVersion === readVersionRef.current) {
+                showUserErrorAlert(cause, {title: t('shopping.actionError'), fallback: t('shopping.loadListsError'), dismissText: t('common.ok'), t});
+            }
+        }).finally(() => {
+            if (refreshRequestRef.current !== request) return;
+            refreshRequestRef.current = null;
+            if (screenFocusedRef.current) setRefreshing(false);
+        });
+        return request.promise;
+    }, [account?.id, busy, loading, pantry, pantryId, t]);
 
     const activeList = lists.find((list) => list.id === activeListId) ?? null;
     const visibleLists = useMemo(() => lists.filter((list) => {
@@ -619,6 +660,8 @@ export default function GroceryListScreen({navigation, route}) {
             </Header>
             <ListScroll
                 data={listRows}
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
                 keyExtractor={(row) => row.key}
                 extraData={{busy, removalListId, removalItemIds, suggestionOptionsByList, selectedSuggestionByList, suggestionPanelListId, loadingSuggestionListId, language}}
                 ListEmptyComponent={loading ? <ActivityIndicator accessibilityLabel={t('shopping.loadingLists')}/> : error ? (<>

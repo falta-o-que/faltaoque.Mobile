@@ -1,5 +1,9 @@
 # Estado atual
 
+## Atualização manual das listas — 2 de dezembro de 2026
+
+Adicionado gesto de puxar para baixo na tela de listas, inclusive vazia, para consultar as listas hospedadas. A atualização mantém filtros, evita gestos simultâneos e ignora respostas após perda de foco ou leitura mais recente. Em falha mostra aviso e preserva as listas exibidas. Para desempenho, o gesto consulta novamente as listas sem baixar todo o inventário; estimativas usam o histórico já disponível no aparelho. O carregamento inicial mantém sincronização de inventário. Testes do serviço cobrem nova leitura, ausência de recarga de inventário, falha e troca de conta; o gesto e desempenho ainda precisam de validação física no Android/iOS. Sem build.
+
 ## Contagem de listas em despensas compartilhadas — 2 de dezembro de 2026
 
 Miguel relatou que o card às vezes não reconhece listas criadas em despensas compartilhadas. A contagem anterior vinha apenas do cache local, que podia estar desatualizado. Home e Despensas agora consultam listas ativas da API por despensa ao carregar ou atualizar; mostram traço enquanto a contagem não está confirmada e, em caso de falha, não apresentam zero como resultado. A consulta valida IDs, despensa e sessão e não altera o cache de listas. O usuário confirmou que as melhorias anteriores de adição, remoção e ajuste de estoque melhoraram muito. Ainda validar a contagem com duas contas e no aparelho; não foi feito build ou deploy.

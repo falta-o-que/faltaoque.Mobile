@@ -73,8 +73,9 @@ export const RoundButton = styled.TouchableOpacity.attrs({activeOpacity: 0.75})`
 
 export const ListScroll = styled.FlatList.attrs({
     showsVerticalScrollIndicator: false,
+    alwaysBounceVertical: true,
     removeClippedSubviews: false,
-    contentContainerStyle: {paddingTop: 20, paddingHorizontal: 20, paddingBottom: 28},
+    contentContainerStyle: {flexGrow: 1, paddingTop: 20, paddingHorizontal: 20, paddingBottom: 28},
 })`
     flex: 1;
 `;
