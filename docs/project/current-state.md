@@ -1,5 +1,9 @@
 # Estado atual
 
+## Atualização automática das listas compartilhadas — 2 de dezembro de 2026
+
+Miguel pediu que duas pessoas possam acompanhar a mesma lista no mercado sem puxar para atualizar. A tela verifica as revisões no servidor a cada seis segundos enquanto está em foco e o app está ativo; só recarrega a projeção quando alguma revisão muda. A verificação usa a API atual de documentos, que retorna os documentos completos, sem WebSocket ou alteração de backend. A atualização pausa durante operações, edição, exclusão, histórico e painel de sugestões, e ignora respostas atrasadas. Falhas preservam o último estado; o próximo ciclo ou atualização manual pode tentar de novo. Testes automatizados de revisão, conflitos, sessão e leitura remota passaram; testar fisicamente com duas contas, marcações simultâneas, mudança de tela, reconexão e carga real de rede. A atualização não é instantânea nem garante resolução automática de edições simultâneas. Sem build ou deploy.
+
 ## Atualização manual das listas — 2 de dezembro de 2026
 
 Adicionado gesto de puxar para baixo na tela de listas, inclusive vazia, para consultar as listas hospedadas. A atualização mantém filtros, evita gestos simultâneos e ignora respostas após perda de foco ou leitura mais recente. Em falha mostra aviso e preserva as listas exibidas. Para desempenho, o gesto consulta novamente as listas sem baixar todo o inventário; estimativas usam o histórico já disponível no aparelho. O carregamento inicial mantém sincronização de inventário. Testes do serviço cobrem nova leitura, ausência de recarga de inventário, falha e troca de conta; o gesto e desempenho ainda precisam de validação física no Android/iOS. Sem build.

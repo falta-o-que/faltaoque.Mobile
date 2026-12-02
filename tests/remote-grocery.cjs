@@ -132,7 +132,14 @@ const {
   afterRead = null;
   const remote = h.load('src/services/remoteGroceryService.js');
   const before = await remote.readRemoteLists('a', 'p');
+  assert.equal(await remote.haveRemoteListsChanged('a', 'p'), false);
   documents[0].revision = 'other-device';
+  documents[0].items[0].isTaken = false;
+  assert.equal(await remote.haveRemoteListsChanged('a', 'p'), true, 'another participant changes the revision');
+  assert.equal(JSON.stringify(await storage.readDatabase()), snapshot, 'change detection must not alter the cached projection');
+  afterRead = () => { account = 'b'; };
+  await assert.rejects(remote.haveRemoteListsChanged('a', 'p'), /ACCOUNT_MISMATCH/);
+  account = 'a'; afterRead = null;
   await assert.rejects(remote.commitRemoteLists('a', 'p', before, [{
     ...before[0],
     name: 'Stale'

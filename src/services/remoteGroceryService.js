@@ -20,6 +20,21 @@ const key = (a, p) => JSON.stringify([a, p]);
 const invalid = () => new Error('Resposta inválida das listas. Os dados foram preservados.');
 const id = v => typeof v === 'string' && v.trim() === v && v.length > 0;
 const date = v => v == null ? null : normalizeDateOnly(v);
+export async function haveRemoteListsChanged(accountId, pantryId) {
+  await assertInventorySession(accountId);
+  const documents = await api.read(accountId, pantryId);
+  if (!Array.isArray(documents)) throw invalid();
+  const revisions = new Map();
+  for (const document of documents) {
+    const list = document?.list;
+    if (!list || !id(list.id) || list.pantry !== pantryId || typeof list.isActive !== 'boolean' || !id(document.revision) || revisions.has(list.id)) throw invalid();
+    revisions.set(list.id, document.revision);
+  }
+  await assertInventorySession(accountId);
+  const previous = snapshots.get(key(accountId, pantryId));
+  if (!previous || previous.documents.length !== documents.length) return true;
+  return previous.documents.some(document => revisions.get(document.list.id) !== document.revision);
+}
 export async function readRemoteLists(accountId, pantryId) {
   await assertInventorySession(accountId);
   const [documents, categories] = await Promise.all([api.read(accountId, pantryId), inventoryApi.listCategories(accountId)]);

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, Alert, Animated, Easing} from 'react-native';
+import {ActivityIndicator, Alert, Animated, AppState, Easing} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 
 import {
@@ -23,6 +23,8 @@ import {buildGroceryListRows} from '../../domain/groceryListRows';
 import {AUTHENTICATED_ROUTES} from '../../navigation/routes';
 import * as groceryListService from '../../services/groceryListService';
 import {getGroceryMarketSuggestions} from '../../services/groceryMarketSuggestionService';
+import {haveRemoteListsChanged} from '../../services/remoteGroceryService';
+import {getConnectionState} from '../../services/connectivityService';
 import {finalizeGroceryCheckout} from '../../services/groceryCheckoutService';
 import {syncDeviceNotifications} from '../../services/notificationService';
 import {
@@ -254,6 +256,44 @@ export default function GroceryListScreen({navigation, route}) {
         return request.promise;
     }, [account?.id, busy, loading, pantry, pantryId, t]);
 
+    useFocusEffect(useCallback(() => {
+        if (!account?.id || !pantry || loading || busy || activeModal || historyOpen || removalListId || refreshing || suggestionPanelListId) return undefined;
+        let active = true;
+        let timer;
+        const schedule = (delay = 6000) => {
+            clearTimeout(timer);
+            if (active && AppState.currentState === 'active') timer = setTimeout(check, delay);
+        };
+        const check = async () => {
+            if (!active || AppState.currentState !== 'active' || getConnectionState().blocked || refreshRequestRef.current) { schedule(); return; }
+            const version = readVersionRef.current;
+            const request = {};
+            refreshRequestRef.current = request;
+            try {
+                const changed = await haveRemoteListsChanged(account.id, pantryId);
+                if (!active || AppState.currentState !== 'active' || version !== readVersionRef.current || !changed) return;
+                const readVersion = ++readVersionRef.current;
+                const updated = await groceryListService.listGroceryLists(account.id, pantryId, {refreshInventory: false});
+                if (!active || AppState.currentState !== 'active' || readVersion !== readVersionRef.current) return;
+                suggestionGenerationRef.current += 1;
+                setLists(updated);
+                setSuggestionOptionsByList({});
+                setSelectedSuggestionByList({});
+                setLoadingSuggestionListId(null);
+            } catch {
+                // Keep the last confirmed lists; the next check or manual refresh can retry.
+            } finally {
+                if (refreshRequestRef.current === request) refreshRequestRef.current = null;
+                schedule();
+            }
+        };
+        const subscription = AppState.addEventListener('change', state => {
+            if (state === 'active') schedule(0); else clearTimeout(timer);
+        });
+        schedule();
+        return () => { active = false; clearTimeout(timer); subscription.remove(); };
+    }, [account?.id, pantryId, pantry, loading, busy, activeModal, historyOpen, removalListId, refreshing, suggestionPanelListId]));
+
     const activeList = lists.find((list) => list.id === activeListId) ?? null;
     const visibleLists = useMemo(() => lists.filter((list) => {
         if (list.status !== 'active') return false;
@@ -263,6 +303,7 @@ export default function GroceryListScreen({navigation, route}) {
 
     const perform = async (operation) => {
         if (busy) return;
+        readVersionRef.current += 1;
         setBusy(true);
         try {
             await operation();
