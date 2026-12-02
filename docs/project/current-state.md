@@ -1,5 +1,9 @@
 # Estado atual
 
+## Tags da lista de compras em ordem alfabética — 2 de dezembro de 2026
+
+Reaplicada na branch `develop`, a pedido de Miguel, a ordenação das tags de categoria no topo da lista de compras: ordem alfabética pelo nome traduzido no idioma ativo, com Outros sempre por último, como na despensa. Alteração somente na apresentação; catálogo, IDs e seleção dos filtros preservados. Sem build ou teste físico Android/iOS nesta alteração.
+
 ## Revisão do front — 2 de dezembro de 2026
 
 Por pedido de Miguel, revisadas as camadas do front e executados os 59 scripts existentes: todos passaram. Dez cenários adicionais com dados sintéticos reproduziram bugs de edição/conclusão de listas compartilhadas, revisão fiscal ambígua agrupada, atualização automática após resposta descartada, contagem do card após editar a despensa, mercado com mesmo CEP, comparação mensal do Dashboard, preferências concorrentes, precisão no agrupamento de medidas e navegação tardia de notificação após troca de conta. Evidências, prioridades e pontos do código em [Revisão do front](../reports/scan-front-2026-12-02.md). Alguns achados de auditorias anteriores continuam reproduzíveis; não tratá-los como corrigidos apenas porque a suíte existente passou.
