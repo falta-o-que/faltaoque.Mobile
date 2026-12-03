@@ -9,8 +9,7 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      },
-      "channel": "development"
+      }
     },
     "preview": {
       "channel": "preview",
@@ -22,6 +21,16 @@
       "channel": "production",
       "environment": "production",
       "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "demo": {
+      "environment": "production",
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "demo"
+      },
       "android": {
         "buildType": "apk"
       }

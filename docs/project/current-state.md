@@ -980,3 +980,7 @@ Na branch `feature/MockData`, a primeira abertura de uma instalação sem banco 
 ## 2026-12-03 — Categorias e cores na demonstração
 
 Na branch feature/MockData, categorias, traduções, cores, filtros e sugestões fiscais acompanham a versão de desenvolvimento. A demonstração cria produtos com as novas categorias; bancos locais versão 11 são migrados para a versão 12, preservando compras, listas e metadados. A opção verde usa #00DD00, com compatibilidade para registros #168A62. Bundle Android e testes locais da demonstração, migração, produtos, listas, checkout, dashboard e extração fiscal passaram; a interface não foi novamente validada em dispositivo físico.
+
+## 2026-12-03 — APK demonstrativo independente
+
+O perfil EAS demo gera APK Android com APP_VARIANT=demo, nome FaltaOquê? Demo e identificador com.faltaoque.app.demo, permitindo instalação simultânea com o aplicativo original e dados locais separados. Atualizações OTA ficam desativadas na demo para evitar receber o código do aplicativo original. O perfil usa o ambiente EAS production para a configuração de mapas. Build: https://expo.dev/accounts/miguelzack/projects/FaltaOQueFront/builds/fbdb79da-2577-44e1-8f39-9881965b1726. A instalação simultânea deve ser verificada no aparelho.
