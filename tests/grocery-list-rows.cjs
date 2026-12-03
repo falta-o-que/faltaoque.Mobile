@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const {createHarness} = require('./local-test-harness.cjs');
+const {buildGroceryListRows} = createHarness().load('src/domain/groceryListRows.js');
+const items = Array.from({length: 300}, (_, i) => ({id: String(i), category: i % 2 ? 'a' : 'b', checked: i === 1}));
+const lists = [{id: 'one', items}, {id: 'two', items: []}];
+const identity = value => value;
+const rows = buildGroceryListRows(lists, [], [], identity);
+assert.equal(rows.length, 303);
+assert.equal(new Set(rows.map(row => row.key)).size, rows.length);
+assert.equal(rows[2].item.checked, true);
+assert.equal(rows.at(-1).type, 'empty');
+assert.deepEqual(buildGroceryListRows(lists, ['one'], [], identity).map(row => row.type), ['header', 'header', 'empty']);
+const filtered = buildGroceryListRows([lists[0]], [], ['a'], values => [...values].reverse());
+assert.equal(filtered.length, 151);
+assert.equal(filtered[1].item.id, '299');
+assert.ok(filtered.slice(1).every(row => row.item.category === 'a'));
+console.log('grocery-list-rows tests passed');
