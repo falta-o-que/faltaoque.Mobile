@@ -248,6 +248,13 @@ export default function GroceryListScreen({navigation, route}) {
         setActiveModal(mode);
     };
 
+    const categoryFilters = [...PRODUCT_CATEGORIES].sort((first, second) => {
+        if (first === second) return 0;
+        if (first === 'outros') return 1;
+        if (second === 'outros') return -1;
+        return t(`product.category.${first}`).localeCompare(t(`product.category.${second}`), language, {sensitivity: 'base'});
+    });
+
     const toggleCategory = (category) => setSelectedCategories((current) => current.includes(category) ? current.filter((entry) => entry !== category) : [...current, category]);
 
     const toggleCollapsed = (listId) => {
@@ -589,7 +596,7 @@ export default function GroceryListScreen({navigation, route}) {
                     </TitleBlock>
                 </TitleRow>
                 <CategoryScroll>
-                    {PRODUCT_CATEGORIES.map((category) => (<CategoryTag
+                    {categoryFilters.map((category) => (<CategoryTag
                         key={category}
                         category={category}
                         variant="product"

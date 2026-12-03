@@ -976,3 +976,7 @@ agrupamento.
 ## 2026-11-15 — Versão demonstrativa local
 
 Na branch `feature/MockData`, a primeira abertura de uma instalação sem banco inicializa conta e sessão demonstrativas, despensa, 24 compras ao longo de oito meses, produtos, mercados e listas ativa e concluída. Login após logout: `demo@faltaoque.app` / `Demo@1234`. O banco fica no aparelho e não sobrescreve instalações com dados existentes. A sugestão de proximidade depende da configuração Google Maps/Geocoding. Para voltar ao estado inicial da demo, limpar os dados da instalação remove também as alterações feitas nela.
+
+## 2026-12-03 — Categorias e cores na demonstração
+
+Na branch feature/MockData, categorias, traduções, cores, filtros e sugestões fiscais acompanham a versão de desenvolvimento. A demonstração cria produtos com as novas categorias; bancos locais versão 11 são migrados para a versão 12, preservando compras, listas e metadados. A opção verde usa #00DD00, com compatibilidade para registros #168A62. Bundle Android e testes locais da demonstração, migração, produtos, listas, checkout, dashboard e extração fiscal passaram; a interface não foi novamente validada em dispositivo físico.

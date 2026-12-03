@@ -1,12 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import {CATEGORY_KEYS} from '../domain/categories';
 
 const DATABASE_KEY = '@faltaoque/database';
 const VERSION_KEY = '@faltaoque/database-schema-version';
 const PENDING_WRITE_KEY = '@faltaoque/database-pending-write';
-const CURRENT_SCHEMA_VERSION = 11;
+const CURRENT_SCHEMA_VERSION = 12;
 
-export const CATEGORY_NAMES = ['bebidas', 'organicos', 'limpezaHigiene', 'integraisCereais', 'frescos', 'carnes', 'outros'];
+export const CATEGORY_NAMES = CATEGORY_KEYS;
+const LEGACY_CATEGORIES = {bebidas: 'bebidas', organicos: 'hortifruti', limpezaHigiene: 'limpeza', integraisCereais: 'graosCereais', frescos: 'hortifruti', carnes: 'carnesAves', outros: 'outros'};
 const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
     id: 2, name: 'Azul claro', hex_code: '#75C1E0'
 }, {id: 3, name: 'Azul escuro', hex_code: '#1E2B5E'}, {id: 4, name: 'Azul', hex_code: '#0031F5'}, {
@@ -15,7 +17,7 @@ const colorRows = [{id: 1, name: 'Ciano', hex_code: '#00F0FF'}, {
     id: 8, name: 'Verde', hex_code: '#36B83F'
 }, {id: 9, name: 'Verde claro', hex_code: '#97F7CD'}, {id: 10, name: 'Vermelho', hex_code: '#FF0505'}, {
     id: 11, name: 'Laranja', hex_code: '#FFB405'
-}, {id: 12, name: 'Verde limão', hex_code: '#168A62'},];
+}, {id: 12, name: 'Verde limão', hex_code: '#00DD00'},];
 
 const emptyTables = () => ({
     users: [],
@@ -47,7 +49,7 @@ const TABLE_FIELDS = {
 
 const byId = (rows, id) => rows.find((row) => row.id === id);
 const categoryId = (name, categories) => categories.find((row) => row.name === name)?.id ?? categories[categories.length - 1]?.id ?? 1;
-const displayColor = (value) => String(value ?? '').toLowerCase() === '#00dd00' ? '#168A62' : value;
+const displayColor = (value) => String(value ?? '').toLowerCase() === '#168a62' ? '#00DD00' : value;
 const colorId = (value, colors) => colors.find((row) => String(displayColor(row.hex_code)).toLowerCase() === String(displayColor(value)).toLowerCase())?.id ?? colors[0]?.id ?? 1;
 
 function normalizeDatabase(value) {
@@ -84,6 +86,7 @@ function normalizeDatabase(value) {
 }
 
 let uncertainWrite = null;
+let pendingMigration = null;
 const localMetadataByDatabase = new WeakMap();
 
 function normalizeLocalMetadata(value) {
@@ -165,13 +168,33 @@ export async function readDatabase() {
     if (storedVersion > CURRENT_SCHEMA_VERSION) {
         throw new Error('O banco local foi criado por uma versão mais recente do aplicativo. Os dados foram preservados.');
     }
-    if (storedVersion < CURRENT_SCHEMA_VERSION) return initializeDatabase();
+    if ([1, 8, 9, 10].includes(storedVersion)) return initializeDatabase();
+    if (storedVersion !== 11 && storedVersion !== CURRENT_SCHEMA_VERSION) throw new Error('A versão do banco local é desconhecida. Os dados foram preservados.');
     const envelopeKeys = hasEnvelope ? Object.keys(parsed).sort().join('|') : '';
     if (hasEnvelope && ((!['tables|version', 'operationId|tables|version', 'localMetadata|operationId|tables|version'].includes(envelopeKeys)) || typeof parsed.version !== 'number' || (Object.hasOwn(parsed, 'operationId') && (typeof parsed.operationId !== 'string' || !parsed.operationId)))) {
         throw new Error('O banco local não corresponde ao formato esperado. Os dados foram preservados.');
     }
     const database = normalizeDatabase(hasEnvelope ? parsed.tables : parsed);
-    localMetadataByDatabase.set(database, normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null));
+    const metadata = normalizeLocalMetadata(hasEnvelope ? parsed.localMetadata : null);
+    if (storedVersion === 11) {
+        const categories = emptyTables().categories;
+        const mapping = new Map(database.categories.map((row) => [row.id, categories.find((item) => item.name === LEGACY_CATEGORIES[row.name])?.id]));
+        if ([...mapping.values()].some((id) => id == null)) throw new Error('Categorias locais desconhecidas. Os dados foram preservados.');
+        const migrated = {...database, categories,
+            pantry_products: database.pantry_products.map((row) => ({...row, category_id: mapping.get(row.category_id)})),
+            grocery_list_products: database.grocery_list_products.map((row) => ({...row, category_id: mapping.get(row.category_id)}))};
+        if (!pendingMigration) {
+            const migration = (async () => {
+                if (await AsyncStorage.getItem(DATABASE_KEY) !== serializedDatabase) return null;
+                const result = await persistDatabase(migrated, metadata);
+                localMetadataByDatabase.set(result, metadata);
+                return result;
+            })();
+            pendingMigration = migration.finally(() => { pendingMigration = null; });
+        }
+        return (await pendingMigration) ?? readDatabase();
+    }
+    localMetadataByDatabase.set(database, metadata);
     return database;
 }
 

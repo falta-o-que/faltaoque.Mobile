@@ -270,6 +270,13 @@ export default function PantryScreen({route, navigation}) {
         };
     }, [account?.id, pantryId, reloadKey, promptForDuplicateProducts, t]));
 
+    const categoryFilters = [...PRODUCT_CATEGORIES].sort((first, second) => {
+        if (first === second) return 0;
+        if (first === 'outros') return 1;
+        if (second === 'outros') return -1;
+        return t(`product.category.${first}`).localeCompare(t(`product.category.${second}`), language, {sensitivity: 'base'});
+    });
+
     const products = storedProducts
         .filter((product) => normalize(product.name).includes(normalize(query)) && (selectedCategories.length === 0 || selectedCategories.includes(product.category)))
         .sort((first, second) => {
@@ -430,7 +437,7 @@ export default function PantryScreen({route, navigation}) {
                         </Actions>
                         <SearchField value={query} onChangeText={setQuery}/>
                         <Categories horizontal showsHorizontalScrollIndicator={false}>
-                            {PRODUCT_CATEGORIES.map((key) => (<CategoryTag key={key} category={key} variant="product"
+                            {categoryFilters.map((key) => (<CategoryTag key={key} category={key} variant="product"
                                                                            selected={selectedCategories.includes(key)}
                                                                            onSelectionChange={() => toggleCategory(key)}/>))}
                         </Categories>

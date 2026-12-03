@@ -3,14 +3,14 @@ import * as Crypto from 'expo-crypto';
 export const DEMO_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
 const DEMO_PASSWORD_HASH = '6a86adf0e6f95e2c2104ac1eaca69e6f268d792eadbabe5d03c136ece27c871c';
 const products = [
-    ['Arroz tipo 1', 'Tio João', 5, 2, 4, 29.9], ['Feijão carioca', 'Camil', 1, 2, 4, 8.49],
-    ['Leite integral', 'Italac', 1, 4, 1, 5.49], ['Macarrão espaguete', 'Renata', 500, 1, 4, 5.99],
-    ['Óleo de soja', 'Soya', 900, 3, 7, 7.49], ['Café torrado e moído', 'Pilão', 500, 1, 1, 21.9],
-    ['Açúcar refinado', 'União', 1, 2, 7, 5.99], ['Molho de tomate', 'Quero', 300, 1, 7, 3.79],
-    ['Biscoito água e sal', 'Bauducco', 400, 1, 4, 7.29], ['Detergente', 'Ypê', 500, 3, 3, 2.79],
-    ['Sabão em pó', 'Omo', 800, 1, 3, 16.9], ['Papel higiênico', 'Neve', null, null, 3, 18.9],
-    ['Suco de laranja', 'Del Valle', 1, 4, 1, 9.9], ['Aveia em flocos', 'Quaker', 200, 1, 4, 6.9],
-    ['Manteiga', 'Aviação', 200, 1, 5, 12.9], ['Frango congelado', 'Sadia', 1, 2, 6, 19.9],
+    ['Arroz tipo 1', 'Tio João', 5, 2, 'graosCereais', 29.9], ['Feijão carioca', 'Camil', 1, 2, 'graosCereais', 8.49],
+    ['Leite integral', 'Italac', 1, 4, 'laticinios', 5.49], ['Macarrão espaguete', 'Renata', 500, 1, 'graosCereais', 5.99],
+    ['Óleo de soja', 'Soya', 900, 3, 'outros', 7.49], ['Café torrado e moído', 'Pilão', 500, 1, 'bebidas', 21.9],
+    ['Açúcar refinado', 'União', 1, 2, 'outros', 5.99], ['Molho de tomate', 'Quero', 300, 1, 'enlatados', 3.79],
+    ['Biscoito água e sal', 'Bauducco', 400, 1, 'docesSnacks', 7.29], ['Detergente', 'Ypê', 500, 3, 'limpeza', 2.79],
+    ['Sabão em pó', 'Omo', 800, 1, 'limpeza', 16.9], ['Papel higiênico', 'Neve', null, null, 'higienePessoal', 18.9],
+    ['Suco de laranja', 'Del Valle', 1, 4, 'bebidas', 9.9], ['Aveia em flocos', 'Quaker', 200, 1, 'graosCereais', 6.9],
+    ['Manteiga', 'Aviação', 200, 1, 'laticinios', 12.9], ['Frango congelado', 'Sadia', 1, 2, 'carnesAves', 19.9],
 ];
 const id = () => Crypto.randomUUID();
 const dateOnly = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -35,7 +35,8 @@ export function createDemoData(database, metadata, today = new Date()) {
             const market = markets[marketIndex];
             const purchaseId = id();
             const rows = products.map((product, index) => {
-                const [name, brand, content_value, unit_of_measure, category_id, basePrice] = product;
+                const [name, brand, content_value, unit_of_measure, category, basePrice] = product;
+                const category_id = database.categories.find((row) => row.name === category).id;
                 const quantity = 1 + (index % 4 === 0 ? 1 : 0);
                 const current_quantity = month === 0 && trip === 2 && index % 5 !== 0 ? quantity : 0;
                 const expiration = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (index % 3 === 0 ? 5 : 100));
@@ -57,8 +58,8 @@ export function createDemoData(database, metadata, today = new Date()) {
         database.grocery_lists.push({id: listId, name, date: null, location: active ? null : lastPurchase.location,
             market_id: active ? null : lastPurchase.market_id, suggestion: null, estimated_price: active ? null : lastPurchase.total_price,
             pantry_id: pantryId, is_active: active});
-        selected.forEach(([name, , content_value, unit_of_measure, category_id]) => database.grocery_list_products.push({
-            id: id(), name, quantity: 1, content_value, unit_of_measure, is_taken: !active, grocery_list_id: listId, category_id,
+        selected.forEach(([name, , content_value, unit_of_measure, category]) => database.grocery_list_products.push({
+            id: id(), name, quantity: 1, content_value, unit_of_measure, is_taken: !active, grocery_list_id: listId, category_id: database.categories.find((row) => row.name === category).id,
         }));
         if (!active) metadata.listCheckout[listId] = {purchaseId: lastPurchase.id, finishedAt: `${lastPurchase.purchase_date}T12:00:00.000Z`};
     };

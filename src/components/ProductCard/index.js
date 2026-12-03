@@ -43,7 +43,7 @@ export function ProductCard({
     const canDecrement = !disabled && quantity > 0 && typeof onDecrement === 'function';
     const canIncrement = !disabled && typeof onIncrement === 'function';
     const measure = [weight, unit].filter(Boolean).join(' ');
-    const categoryKey = CATEGORY_LABELS[category] ? category : 'organicos';
+    const categoryKey = CATEGORY_LABELS[category] ? category : 'outros';
     const price = Number(unitPrice);
     const priceLabel = Number.isFinite(price) ? `R$ ${price.toFixed(2).replace('.', ',')}` : null;
 

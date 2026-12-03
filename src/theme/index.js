@@ -4,13 +4,25 @@ const primitive = tokens['primary/secondary/tertiary/Mode 1'];
 const standard = tokens['santard colors/Mode 1'];
 const semantic = tokens['semantic colors/Mode 1'];
 const pantry = tokens['pantry colors/Mode 1'];
-const tags = tokens['tags/Mode 1'];
 
 const readValue = (token) => token?.['$value'];
 const readScale = (scale) => Object.fromEntries(Object.entries(scale).map(([key, token]) => [key, readValue(token)]));
 
-const tagColors = Object.fromEntries(Object.entries(tags).map(([key, token]) => [key, readValue(token) === '{Green.Green}' ? readValue(primitive.Green.Green) : readValue(token),]),);
-tagColors.outros = readValue(standard.White[200]);
+//tive que tirar o 'tokens/Mode 1' e tive que recriar as cores das categorias manualmente🥶
+
+const tagColors = {
+    laticinios: '#2F6FDB',
+    graosCereais: '#D9A441',
+    limpeza: '#29B6D8',
+    bebidas: '#F5891F',
+    hortifruti: '#43B049',
+    carnesAves: '#D7322C',
+    padaria: '#9C5B2C',
+    enlatados: '#5F7282',
+    docesSnacks: '#EC6AA8',
+    higienePessoal: '#71ffff',
+    outros: readValue(standard.White[300]),
+};
 
 const baseTheme = {
     colors: {

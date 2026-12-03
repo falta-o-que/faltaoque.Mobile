@@ -1,4 +1,6 @@
-export const PRODUCT_CATEGORIES = ['bebidas', 'organicos', 'limpezaHigiene', 'integraisCereais', 'frescos', 'carnes', 'outros'];
+import {CATEGORY_KEYS} from './categories';
+
+export const PRODUCT_CATEGORIES = CATEGORY_KEYS;
 export const PRODUCT_UNITS = ['g', 'kg', 'ml', 'L'];
 export const PRODUCT_PRICE_TYPES = ['unit', 'total'];
 
